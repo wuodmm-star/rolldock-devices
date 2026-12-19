@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RollDock 方案 C · 小暗盒</title>
+<style>
+:root{--ink:#1d1d1f;--bg:#f3f2ee;--red:#d92b2b}
+@media (prefers-color-scheme: dark){:root{--ink:#ececec;--bg:#17191c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:0 0 4px;line-height:1.25}
+.sub{opacity:.75;font-size:14px;margin:0 0 14px}
+#view{position:relative;width:100%;height:min(68vh,64vw);min-height:340px;border-radius:14px;overflow:hidden;background:#262b31;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
+#bar{height:18px;border-radius:9px;cursor:ew-resize;touch-action:none;background:color-mix(in srgb,var(--ink) 15%,transparent);margin:12px 0 6px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--red)}
+.step{display:flex;gap:14px;align-items:flex-start;min-height:120px}
+#num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px}
+#ttl{font-weight:700;font-size:19px;margin:6px 0 2px}
+#txt{margin:0;max-width:760px;font-size:15px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-current=step]{background:var(--ink);color:var(--bg)}
+#play{background:var(--red);border-color:var(--red);color:#fff}
+table{border-collapse:collapse;margin-top:18px;font-size:14px}
+td,th{border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding:6px 14px 6px 0;text-align:left}
+.note{font-size:13px;opacity:.75;max-width:820px}
+</style>
+</head>
+<body>
+<main>
+<h1>RollDock 方案 C：小暗盒（只管自动冲洗）</h1>
+<p class="sub">片头已经引出来的胶卷放进去，合盖按开始，之后不用管，洗完来取。用三只飞特 SCS0009 小舵机：一只带转盘（在旁边的小盒里），一只推刀，一只提销子。拖下面的红条看每一步。 <a href="print.html" style="color:inherit">看要打印的零件</a></p>
+<div id="view"><div id="load">正在载入模型…</div></div>
+<div id="bar"><i></i></div>
+<div class="step"><div id="num">1</div><div><div id="ttl"></div><p id="txt"></p></div></div>
+<div class="ctl" id="ctl"><button id="play" type="button">播放</button><button id="shellBtn" type="button">外壳：显示</button><button id="sepBtn" type="button">驱动盒：拉开看</button><button id="supBtn" type="button">旁边的药水瓶：显示</button></div>
+<table>
+<tr><th></th><th>方案 B（一体机）</th><th>方案 C（小暗盒）</th></tr>
+<tr><td>机身</td><td>约 39 × 30 × 33 cm</td><td id="sz">—</td></tr>
+<tr><td>组成</td><td>一个整体</td><td id="sz2">—</td></tr>
+<tr><td>取片头</td><td>机器里做</td><td>另一个手持工具</td></tr>
+<tr><td>装片</td><td>电机</td><td>舵机自动</td></tr>
+<tr><td>电的东西</td><td>十几个电机、舵机、传感器</td><td>三只小舵机，一根线串起来</td></tr>
+<tr><td>剪断胶片</td><td>电动切刀</td><td>小舵机推刀</td></tr>
+<tr><td>洗完以后</td><td>自动拉出、烘干、扫描、切条</td><td>开盖，用手取出</td></tr>
+</table>
+<p class="note">没验证的：SCS0009 能不能设成连续转（冲洗时要一直转）；它的力气（约 2 公斤·厘米）带转盘装片够不够；片头用手插 9 厘米能不能顺利过钢珠。没画的：药水管接口、挡光细节。</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const view = document.getElementById('view'), loadEl = document.getElementById('load');
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x262b31);
+const camera = new THREE.PerspectiveCamera(34, 1, 5, 5000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xfbf7ef, 0x3a3f46, .85));
+const sun = new THREE.DirectionalLight(0xffffff, 1.0); sun.position.set(-300, 700, 500); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -400, right: 400, top: 400, bottom: -400, near: 50, far: 2000}); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xc4d8ff, .4); fill.position.set(500, 300, -400); scene.add(fill);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({color: 0x3f444b, roughness: .95}));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);
+const clamp01 = x => Math.max(0, Math.min(1, x)), seg = (t, a, b) => clamp01((t - a) / (b - a)), ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+function geoFrom(b64) { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(u8.buffer), 3)); g.computeVertexNormals(); return g; }
+function mkMat(e) { const c = new THREE.Color().setRGB(...e.color).convertSRGBToLinear(); let a = e.alpha; if (e.mat === 'shell') a = .16; if (e.mat === 'tank3') a = Math.min(a, .3);
+  return new THREE.MeshStandardMaterial({color: c, roughness: .5, metalness: e.metal || .1, side: THREE.DoubleSide, transparent: a < 1, opacity: a, depthWrite: a >= 1}); }
+
+(async function main() {
+  let J; try { J = await (await fetch('geometry.json')).json(); } catch (e) { loadEl.textContent = '模型载入失败：' + e; return; }
+  loadEl.remove();
+  const M = J.meta, G = J.groups;
+  root.position.y = -M.BODY[4];
+  function group(name, parent) { const g = new THREE.Group(); (parent || root).add(g);
+    for (const e of G[name]) { const m = new THREE.Mesh(geoFrom(e.b64), mkMat(e)); m.castShadow = e.alpha >= 1; m.receiveShadow = true; g.add(m); } return g; }
+  group('tank'); const topG = new THREE.Group(); root.add(topG); group('top', topG); const driveG = new THREE.Group(); root.add(driveG); group('drive', driveG); const dcase = group('dcase', driveG); dcase.visible = false;
+  const rotOut = new THREE.Group(); rotOut.position.set(0, M.RY, M.RZ); driveG.add(rotOut); group('rotorOut', rotOut); let sep = 0, sepGoal = 0;
+  const caseG = group('case'), supply = group('supply'), liquid = group('liquid'), knife = group('knife', topG);
+  const hinge = new THREE.Group(); hinge.position.set(0, M.BODY[3], 14); topG.add(hinge);
+  const hood = group('hood', hinge); hood.position.set(0, -M.BODY[3], -14);
+  const can = group('cassette', topG);
+  const reel = new THREE.Group(); reel.position.set(0, M.RY, M.RZ); root.add(reel);
+  group('hub', reel); const flB = group('flangeB', reel); group('rotor', reel); const flF = group('flangeF', reel);
+  [flB, flF].forEach(g => g.children.forEach(m => { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .35; m.material.depthWrite = false; m.castShadow = false; }));
+  caseG.visible = false; supply.visible = false;
+  document.getElementById('sz2').textContent = '暗盒 + 旁边一个小舵机盒，磁铁吸在一起';
+  document.getElementById('sz').textContent = '约 ' + M.SIZE.map(v => (v / 10).toFixed(0)).join(' × ') + ' cm';
+
+  // film: a ribbon along a line in the (y, z) plane, 35 mm wide in x
+  const fMat = new THREE.MeshStandardMaterial({color: 0x6b3a1a, roughness: .5, side: THREE.DoubleSide});
+  function ribbon(parent) { const m = new THREE.Mesh(new THREE.BufferGeometry(), fMat); parent.add(m);
+    m.set = pts => { const n = pts.length; if (n < 2) { m.visible = false; return; } m.visible = true; const p = new Float32Array(n * 6), idx = [];
+      for (let i = 0; i < n; i++) { p.set([-17.5, pts[i][0], pts[i][1], 17.5, pts[i][0], pts[i][1]], i * 6); if (i < n - 1) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); }
+      m.geometry.dispose(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); m.geometry = g; };
+    return m; }
+  const fOut = ribbon(root), fIn = ribbon(reel);
+  const PB = M.PITCH / (2 * Math.PI), R_M = M.R_M, DROP = M.LIP_Z - M.RZ, CUTL = M.KZ - M.RZ;
+  const thOf = s => (R_M - Math.sqrt(Math.max(0, R_M * R_M - 2 * PB * s))) / PB;          // spiral angle at arc length s from the mouth
+  function spiral(s0, s1) { const P = [], a0 = thOf(s0), a1 = thOf(s1), n = Math.max(2, Math.ceil((a1 - a0) / .12));
+    for (let i = 0; i <= n; i++) { const th = a0 + (a1 - a0) * i / n, r = R_M - PB * th; P.push([r * Math.cos(-th), r * Math.sin(-th)]); } return P; }
+  const WC = 1500, WE = WC + CUTL + 12;
+
+  const S = [
+    {t: 0, n: '放片盒', h: '放片盒，把片头顺着缝插到底', p: '翻开上盖，片盒嘴朝下放进托座，片头往下插约 9 厘米，有点卡手就到位了。'},
+    {t: 6, n: '合盖，按开始', h: '合上盖子，按开始。之后不用管', p: '从这里到洗完，全部是机器自己做。'},
+    {t: 9, n: '自动装片', h: '舵机带着转盘来回转，胶片一截一截走进去', p: '旁边小盒里的舵机隔着罐壁用磁铁带转盘的一片侧板来回转；另一片被销子顶住。入口两颗钢珠只让胶片往里走，来回一次进约 1 厘米。'},
+    {t: 22, n: '自动剪断', h: '胶片拉到头，舵机转不动了，机器自己剪', p: '舵机能感觉到转不动。罐顶前面一只小舵机推刀，把胶片从片盒上剪下来。'},
+    {t: 25, n: '片尾进去', h: '再转几下，片尾也进了转盘', p: '然后另一只小舵机把销子提起来，两片侧板可以一起转了。'},
+    {t: 28, n: '冲洗', h: '自动进药、转、排药、水洗', p: '药水控制盒按顺序送药，舵机带转盘连续转。到时间排掉换下一种，最后清水冲。'},
+    {t: 36, n: '取片', h: '响一声，把整个上半部分提起来，取出转盘', p: '罐子从顶板下面分成上下两半。上半部分（顶板连同片盒座、上盖、两只小舵机）是一个整体，掰开前后两个橙色卡扣，直接往上提走。转盘两头搁在两个开口的托座上，往上一提就出来。胶片已经不怕光，拿下来晾干。'}];
+  const T_END = 40;
+  const ctl = document.getElementById('ctl'), play = document.getElementById('play'), barI = document.querySelector('#bar i'), bar = document.getElementById('bar');
+  play.insertAdjacentHTML('beforebegin', S.map((s, i) => `<button type="button" data-i="${i}">${i + 1} ${s.n}</button>`).join(''));
+  const btns = [...ctl.querySelectorAll('button[data-i]')];
+  const q = new URLSearchParams(location.search);
+  let T = q.has('t') ? +q.get('t') : 0, playing = false, cur = -1, last = performance.now();
+  const setPlay = v => { playing = v; play.textContent = v ? '暂停' : '播放'; };
+  ctl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b === play) { if (!playing && T >= T_END - .1) T = 0; setPlay(!playing); }
+    else if (b.dataset.i) { T = S[+b.dataset.i].t + .01; setPlay(false); }
+    else if (b.id === 'sepBtn') { sepGoal = sepGoal ? 0 : 55; b.textContent = sepGoal ? '驱动盒：合上' : '驱动盒：拉开看'; }
+    else if (b.id === 'shellBtn') { caseG.visible = !caseG.visible; dcase.visible = caseG.visible; b.textContent = caseG.visible ? '外壳：隐藏' : '外壳：显示'; }
+    else if (b.id === 'supBtn') { supply.visible = !supply.visible; b.textContent = supply.visible ? '旁边的药水瓶：隐藏' : '旁边的药水瓶：显示'; } });
+  { let drag = false; const seek = e => { const r = bar.getBoundingClientRect(); T = clamp01((e.clientX - r.left) / r.width) * T_END * .999; setPlay(false); };
+    bar.addEventListener('pointerdown', e => { drag = true; bar.setPointerCapture(e.pointerId); seek(e); }); bar.addEventListener('pointermove', e => { if (drag) seek(e); });
+    bar.addEventListener('pointerup', () => drag = false); bar.addEventListener('pointercancel', () => drag = false); }
+  if (q.has('shell')) { caseG.visible = true; dcase.visible = true; supply.visible = true; }
+  if (q.has('sep')) sepGoal = sep = 55;
+  function state(t) {
+    const drop = 60 * (1 - ease(seg(t, .5, 4)));
+    can.position.set(0, M.CAN[0], M.CAN[1] + drop); can.visible = true;
+    hinge.rotation.x = -1.9 * (1 - ease(seg(t, 6, 8.5)));
+    topG.position.z = 150 * ease(seg(t, 36.4, 37.8)); topG.position.y = 150 * ease(seg(t, 37.2, 38.2)); reel.position.z = M.RZ + 140 * ease(seg(t, 38.3, 39.7));
+    const w = t < 22 ? WC * ease(seg(t, 9.3, 21.7)) : WC + (WE - WC) * ease(seg(t, 25.3, 27.7));
+    const cutDone = t >= 23.6;
+    knife.position.y = 6.2 * (seg(t, 22.8, 23.6) - seg(t, 23.9, 24.6));
+    flF.rotation.x = t > 9.3 && t < 27.7 ? .12 * Math.sin(t * 9) : 0;
+    const spin = t >= 28.5 ? (t - 28.5) * 2.2 : 0; reel.rotation.x = Math.min(spin, 7.5 * 2.2 + 0) * (t < 36 ? 1 : 1);
+    liquid.visible = t >= 28.8 && t < 35.6; rotOut.rotation.x = reel.rotation.x;
+    // outside part
+    if (!cutDone) { const lead = t < 9.3 ? 36 : DROP; fOut.set([[M.YS, M.LIP_Z + drop], [M.YS, M.LIP_Z + drop - (t < 9.3 ? lead : DROP + drop)]]); }
+    else { const out = WC + CUTL - w; out > .5 ? fOut.set([[M.YS, M.RZ + out], [M.YS, M.RZ]]) : fOut.set([]); }
+    const tail = cutDone ? Math.max(0, w - WC - CUTL) : 0;
+    w > 1 ? fIn.set(spiral(tail, w)) : fIn.set([]);
+  }
+  function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(view); resize();
+  camera.position.set(-330, 300, 420); controls.target.set(20, 110, 70);
+  if (q.has('cam')) { const c = q.get('cam').split(',').map(Number); camera.position.set(c[0], c[1], c[2]); controls.target.set(c[3], c[4], c[5]); }
+  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (playing) { T += dt; if (T >= T_END) { T = T_END - .01; setPlay(false); } }
+    sep += (sepGoal - sep) * .12; driveG.position.x = sep; state(T); let i = 0; S.forEach((s, j) => { if (T >= s.t) i = j; });
+    if (i !== cur) { cur = i; document.getElementById('num').textContent = i + 1; document.getElementById('ttl').textContent = S[i].h; document.getElementById('txt').textContent = S[i].p; btns.forEach((b, j) => b.setAttribute('aria-current', j === i ? 'step' : 'false')); }
+    barI.style.width = (100 * T / T_END) + '%'; controls.update(); renderer.render(scene, camera); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+})();
+}
+</script>
+</body>
+</html>

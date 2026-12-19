@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RollDock 小暗盒 · 打印零件</title>
+<style>
+:root{--ink:#1d1d1f;--bg:#f3f2ee;--red:#d92b2b}
+@media (prefers-color-scheme: dark){:root{--ink:#ececec;--bg:#17191c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:0 0 4px;line-height:1.25}
+h2{font-size:18px;margin:26px 0 6px}
+.sub{opacity:.75;font-size:14px;margin:0 0 14px}
+#view{position:relative;width:100%;height:min(68vh,64vw);min-height:340px;border-radius:14px;overflow:hidden;background:#262b31;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
+#tip{position:absolute;left:12px;top:10px;color:#fff;font-size:14px;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;display:none}
+#bar{height:18px;border-radius:9px;cursor:ew-resize;touch-action:none;background:color-mix(in srgb,var(--ink) 15%,transparent);margin:12px 0 6px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--red)}
+.hint{font-size:13px;opacity:.7;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;margin-top:8px;font-size:14px;min-width:640px}
+td,th{border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding:6px 14px 6px 0;text-align:left;vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr.on{background:color-mix(in srgb,var(--red) 16%,transparent)}
+ol,ul{margin:6px 0 0;padding-left:22px;max-width:820px;font-size:15px}
+.note{font-size:13px;opacity:.75;max-width:820px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>小暗盒：要打印的 18 个零件</h1>
+<p class="sub">拖红条把机器一件件拆开看；点表格里的一行，对应零件会变红。<a href="index.html">回到动画页</a></p>
+<div id="view"><div id="load">正在载入模型…</div><div id="tip"></div></div>
+<div id="bar"><i></i></div>
+<p class="hint">红条：左边 = 装好的样子，右边 = 全部拆开</p>
+<div class="ctl"><button id="bedBtn" type="button" aria-pressed="false">摆在打印床上的样子</button><button id="buyBtn" type="button" aria-pressed="true">买来的零件：显示</button><button id="soloBtn" type="button" aria-pressed="false">只看销子和它卡的那片侧板</button><button id="pinBtn" type="button" aria-pressed="false">销子：插着</button></div>
+
+<h2>打印件</h2>
+<div class="wrap"><table><thead><tr><th>编号</th><th>是什么</th><th>大小（毫米）</th><th>塑料</th><th>怎么打</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" id="sum"></p>
+
+<h2>要买的东西</h2>
+<ul>
+<li>飞特 SCS0009 舵机 3 只，配一块串口舵机驱动板和 6 V 电源</li>
+<li>圆磁铁 直径 6 × 厚 3 毫米，12 颗（转盘传动，罐内 6 颗、罐外 6 颗，相邻的正反交替）</li>
+<li>圆磁铁 直径 8 × 厚 2 毫米，8 颗（把舵机盒吸在罐子侧面）</li>
+<li>不锈钢珠 直径 3 毫米，2 颗（转盘入口的单向钢珠）</li>
+<li>M3 × 25 不锈钢螺丝 1 颗（当销子用）</li>
+<li>单面刀片（带铁背的那种刮刀片，38 × 19 毫米）1 片，整片直接用，不用裁</li>
+<li>内径 6 毫米硅胶管；环氧胶（封磁铁、粘零件）</li>
+<li>黑色 PETG 料，约 450 克</li>
+</ul>
+
+<h2>装起来的顺序</h2>
+<ol>
+<li>转盘：两半轴用对接销粘成一根；前侧板套在有平口的一头粘住，后侧板套在另一头（不粘，要能转）；钢珠从小槽按进去；罐内磁铁盘粘在轴头上，磁铁用环氧胶封死。</li>
+<li>罐顶：进片缝块粘在下面，对齐那条缝；刀片的铁背卡进刀架下面的斜槽里粘住，刀架放在两条台阶上，盖上片盒托板。</li>
+<li>两只小舵机的耳朵卡进罐顶的槽里，摇臂装到舵机的转盘上。</li>
+<li>舵机盒：舵机放进去，罐外磁铁盘装到舵机转盘上，盖上盖。</li>
+<li>转盘放进罐子，扣上罐顶，舵机盒吸到侧面，扣上遮光盖。</li>
+</ol>
+
+<h2>这一版还没验证的地方</h2>
+<ul>
+<li>转盘入口的钢珠单向夹片：尺寸是按原理算的，没有打出来试过。建议先只打两片侧板和轴，用废胶片手动试。</li>
+<li>舵机摇臂怎么固定到舵机自带的转盘上：我手上没有那个转盘的孔位，现在留的是中间一个孔加平面，要粘或者现配钻孔。</li>
+<li>舵机靠槽卡住，没有螺丝；松的话点一点热熔胶。</li>
+<li>挡光靠黑色料加搭边，没有做过漏光测试。</li>
+</ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const view = document.getElementById('view'), q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x262b31);
+const camera = new THREE.PerspectiveCamera(36, 1, 5, 6000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555a60, .85));
+const sun = new THREE.DirectionalLight(0xffffff, .85); sun.position.set(-300, 600, 400); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -500, right: 500, top: 500, bottom: -500, near: 10, far: 2000}); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({color: 0x565c65, roughness: .95}));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; root.position.y = 106; scene.add(root);
+const bed = new THREE.Group(); bed.rotation.x = -Math.PI / 2; bed.visible = false; scene.add(bed);
+function geoFrom(b64) { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(u8.buffer), 3)); g.computeVertexNormals(); return g; }
+const PAL = {'01_tub': 0xd9772e, '02_top': 0x3f7fbf, '03_cap': 0x5aa469, '04_slit_block': 0x8d6cc2, '05_hood': 0x4a4f57, '06_knife_carrier': 0xe0b12e, '07_hub_front': 0xc7c9cc, '08_hub_back': 0xa9adb3,
+  '09_dowel': 0x6b7078, '10_flange_front': 0xf1efe8, '11_flange_back': 0xdcd8cc, '12_rotor_in': 0x2f9c95, '13_rotor_out': 0x2f9c95, '14_drive_box': 0x7c8794, '15_drive_lid': 0x99a3ae,
+  '16_pin_head': 0xe0672e, '17_crank_knife': 0xc44f7a, '18_crank_pin': 0xc44f7a};
+// how far each part moves when everything is pulled apart (machine frame: x right, y back, z up)
+const OUTV = {'01_tub': [0, 0, 0], '02_top': [0, 0, 70], '04_slit_block': [0, 0, 28], '03_cap': [0, 0, 105], '05_hood': [0, 60, 175], '06_knife_carrier': [0, -55, 92],
+  '07_hub_front': [22, -150, 0], '08_hub_back': [-22, -150, 0], '09_dowel': [0, -150, 0], '10_flange_front': [48, -150, 0], '11_flange_back': [-48, -150, 0], '12_rotor_in': [70, -150, 0],
+  '13_rotor_out': [45, 0, 0], '14_drive_box': [95, 0, 0], '15_drive_lid': [95, 0, 55], '16_pin_head': [-45, -30, 95], '17_crank_knife': [40, -45, 75], '18_crank_pin': [-45, -55, 75],
+  buy_servo_reel: [95, 0, 22], buy_servo_knife: [55, -45, 75], buy_servo_pin: [-45, -80, 75], buy_cassette: [0, 0, 140], buy_blade: [0, -55, 80], buy_pin_screw: [-45, -30, 120], buy_magnets: [0, 0, 0]};
+fetch('print.json').then(r => r.json()).then(D => {
+  document.getElementById('load').remove();
+  const G = D.groups, M = D.meta, parts = M.parts, obj = {}, bedObj = {}, mats = {};
+  for (const p of parts) {
+    const mat = mats[p.name] = new THREE.MeshStandardMaterial({color: PAL[p.name], roughness: .6, metalness: .05, side: THREE.DoubleSide});
+    const a = new THREE.Mesh(geoFrom(G[p.name][0].b64), mat); a.castShadow = a.receiveShadow = true; root.add(a); obj[p.name] = a;
+    const b = new THREE.Mesh(geoFrom(G[p.name + '@bed'][0].b64), mat); b.castShadow = b.receiveShadow = true; bed.add(b); bedObj[p.name] = b;
+  }
+  const buy = [];
+  for (const k in G) if (k.startsWith('buy_')) { const g = new THREE.Group(); root.add(g); obj[k] = g; buy.push(g);
+    for (const e of G[k]) { const c = new THREE.Color(e.color[0], e.color[1], e.color[2]); c.convertSRGBToLinear();
+      const m = new THREE.Mesh(geoFrom(e.b64), new THREE.MeshStandardMaterial({color: c, roughness: .45, metalness: e.metal || .1, side: THREE.DoubleSide})); m.castShadow = true; g.add(m); } }
+  // bed layout: rows, biggest first, 12 mm apart; a 220 mm square shows the size of a common printer bed
+  const order = parts.slice().sort((a, b) => b.size[1] - a.size[1]); let x = 0, y = 0, rowH = 0; const W = 560, pos = {};
+  for (const p of order) { if (x + p.size[0] > W) { x = 0; y += rowH + 12; rowH = 0; } pos[p.name] = [x + p.size[0] / 2, y + p.size[1] / 2]; x += p.size[0] + 12; rowH = Math.max(rowH, p.size[1]); }
+  const tot = y + rowH; for (const p of parts) bedObj[p.name].position.set(pos[p.name][0] - W / 2 + 20, -(pos[p.name][1] - tot / 2) - 80, .2);
+  const sq = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(220, 220)), new THREE.LineBasicMaterial({color: 0xd92b2b})); sq.position.set(-W / 2 + 20 + 110, tot / 2 - 80 - 110, .4); bed.add(sq);
+  // table
+  const rows = document.getElementById('rows'); let sel = null;
+  for (const p of parts) { const tr = document.createElement('tr'); tr.dataset.k = p.name;
+    for (const [t, c] of [[p.name.slice(0, 2), 'n'], [p.title, ''], [p.size.map(v => Math.round(v)).join(' × '), 'n'], [Math.max(1, Math.round(p.cm3 * 1.27)) + ' 克', 'n'], [p.note, '']]) { const td = document.createElement('td'); td.textContent = t; td.className = c; tr.appendChild(td); }
+    tr.addEventListener('click', () => pick(sel === p.name ? null : p.name)); rows.appendChild(tr); }
+  document.getElementById('sum').textContent = '合计约 ' + Math.round(M.plastic_cm3 * 1.27) + ' 克塑料（按实心算，实际更少）。最大的一件是罐子下半，78 × 119 × 115 毫米，普通 220 毫米的打印机放得下（红框 = 220 毫米见方）。';
+  const tip = document.getElementById('tip');
+  function pick(k) { sel = k; for (const p of parts) { mats[p.name].emissive.setHex(p.name === k ? 0xb01010 : 0); }
+    for (const tr of rows.children) tr.classList.toggle('on', tr.dataset.k === k);
+    const p = parts.find(v => v.name === k); tip.style.display = p ? 'block' : 'none'; if (p) tip.textContent = p.name.slice(0, 2) + '　' + p.title; }
+  // pull-apart bar: dragged by the user only
+  const bar = document.getElementById('bar'), barI = bar.firstElementChild; let E = Math.max(0, Math.min(1, +(q.get('e') || 0))); let pinUp = false;
+  function setE(v) { E = Math.max(0, Math.min(1, v)); barI.style.width = (100 * E) + '%';
+    for (const k in obj) { const o = OUTV[k] || [0, 0, 0]; obj[k].position.set(o[0] * E, o[1] * E, o[2] * E); } if (pinUp) for (const k of ['16_pin_head', 'buy_pin_screw']) obj[k].position.z += M.PIN_UP; }
+  function fromEvent(ev) { const r = bar.getBoundingClientRect(); setE((ev.clientX - r.left) / r.width); }
+  bar.addEventListener('pointerdown', ev => { bar.setPointerCapture(ev.pointerId); fromEvent(ev); });
+  bar.addEventListener('pointermove', ev => { if (bar.hasPointerCapture(ev.pointerId)) fromEvent(ev); });
+  const bedBtn = document.getElementById('bedBtn'), buyBtn = document.getElementById('buyBtn'); let showBuy = q.get('buy') !== '0'; let solo = false; const SOLO = ['11_flange_back', '16_pin_head', 'buy_pin_screw', '18_crank_pin', 'buy_servo_pin'];
+  function setBed(on) { bed.visible = on; root.visible = !on; bedBtn.setAttribute('aria-pressed', on); bar.style.opacity = on ? .3 : 1; }
+  function setBuy(on) { showBuy = on; for (const k in obj) if (k.startsWith('buy_')) obj[k].visible = on && (!solo || SOLO.includes(k)); buyBtn.setAttribute('aria-pressed', on); buyBtn.textContent = '买来的零件：' + (on ? '显示' : '隐藏'); }
+  bedBtn.addEventListener('click', () => setBed(!bed.visible)); buyBtn.addEventListener('click', () => setBuy(!showBuy));
+  const soloBtn = document.getElementById('soloBtn'), pinBtn = document.getElementById('pinBtn');
+  function setSolo(on) { solo = on; soloBtn.setAttribute('aria-pressed', on); for (const k in obj) obj[k].visible = on ? SOLO.includes(k) : (k.startsWith('buy_') ? showBuy : true); if (on) { setBed(false); setE(0); } setPin(pinUp); }
+  function setPin(up) { pinUp = up; pinBtn.setAttribute('aria-pressed', up); pinBtn.textContent = '销子：' + (up ? '提起（侧板能转）' : '插着（侧板卡住）');
+    for (const k of ['16_pin_head', 'buy_pin_screw']) obj[k].position.z = (OUTV[k][2] * E) + (up ? M.PIN_UP : 0); obj['18_crank_pin'].visible = !up && (!solo || true) && obj['16_pin_head'].visible; }
+  soloBtn.addEventListener('click', () => setSolo(!solo)); pinBtn.addEventListener('click', () => setPin(!pinUp));
+  if (q.get('solo') === '1') setSolo(true); if (q.get('pin') === '1') setPin(true);
+  setE(E); setBuy(showBuy); setBed(q.get('bed') === '1'); if (q.has('pick')) pick(q.get('pick'));
+  function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+  camera.position.set(-340, 360, 450); controls.target.set(20, 110, 80);          // set once; never moved by the page afterwards
+  if (q.has('cam')) { const c = q.get('cam').split(',').map(Number); camera.position.set(c[0], c[1], c[2]); controls.target.set(c[3], c[4], c[5]); }
+  (function frame() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(frame); })();
+});
+</script>
+</body>
+</html>
