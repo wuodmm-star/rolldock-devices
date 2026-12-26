@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RollDock 方案 C · 小暗盒</title>
+<meta name="claude:search" content="三维演示页：一台自动冲洗 135 胶卷的小暗盒，怎样自己装片、剪断胶片、转着冲洗。按播放键或拖动红色进度条看每一步动作，可以拆开看、看零件摆在打印床上的样子。下面列出要打印的零件、要买的东西、装配顺序和还没验证的地方。">
 <style>
 :root{--ink:#1d1d1f;--bg:#f3f2ee;--red:#d92b2b}
 @media (prefers-color-scheme: dark){:root{--ink:#ececec;--bg:#17191c}}
@@ -11,158 +12,252 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
 h1{font-size:26px;margin:0 0 4px;line-height:1.25}
-.sub{opacity:.75;font-size:14px;margin:0 0 14px}
+h2{font-size:18px;margin:26px 0 6px}
+.sub{opacity:.75;font-size:14px;margin:0 0 14px;max-width:860px}
 #view{position:relative;width:100%;height:min(68vh,64vw);min-height:340px;border-radius:14px;overflow:hidden;background:#262b31;touch-action:none}
 #view canvas{display:block;width:100%;height:100%}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
-#bar{height:18px;border-radius:9px;cursor:ew-resize;touch-action:none;background:color-mix(in srgb,var(--ink) 15%,transparent);margin:12px 0 6px;overflow:hidden}
+#tip{position:absolute;left:12px;top:10px;color:#fff;font-size:14px;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:8px;display:none}
+.play{display:flex;gap:12px;align-items:center;margin:12px 0 6px}
+#playBtn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:96px;background:var(--red);border-color:var(--red);color:#fff;font-weight:700;font-size:15px}
+#bar{flex:1;height:18px;border-radius:9px;cursor:ew-resize;touch-action:none;background:color-mix(in srgb,var(--ink) 15%,transparent);overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--red)}
-.step{display:flex;gap:14px;align-items:flex-start;min-height:120px}
+.step{display:flex;gap:14px;align-items:flex-start;min-height:124px}
 #num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px}
 #ttl{font-weight:700;font-size:19px;margin:6px 0 2px}
 #txt{margin:0;max-width:760px;font-size:15px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:transparent;color:var(--ink);cursor:pointer}
-button[aria-current=step]{background:var(--ink);color:var(--bg)}
-#play{background:var(--red);border-color:var(--red);color:#fff}
-table{border-collapse:collapse;margin-top:18px;font-size:14px}
-td,th{border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding:6px 14px 6px 0;text-align:left}
+button[aria-pressed=true],button[aria-current=step]{background:var(--ink);color:var(--bg)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;margin-top:8px;font-size:14px;min-width:620px}
+td,th{border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding:6px 14px 6px 0;text-align:left;vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr.on{background:color-mix(in srgb,var(--red) 16%,transparent)}
+ol,ul{margin:6px 0 0;padding-left:22px;max-width:820px;font-size:15px}
 .note{font-size:13px;opacity:.75;max-width:820px}
 </style>
 </head>
 <body>
 <main>
-<h1>RollDock 方案 C：小暗盒（只管自动冲洗）</h1>
-<p class="sub">片头已经引出来的胶卷放进去，合盖按开始，之后不用管，洗完来取。用三只飞特 SCS0009 小舵机：一只带转盘（在旁边的小盒里），一只推刀，一只提销子。拖下面的红条看每一步。 <a href="print.html" style="color:inherit">看要打印的零件</a></p>
-<div id="view"><div id="load">正在载入模型…</div></div>
-<div id="bar"><i></i></div>
+<h1>小暗盒（放进胶卷，盖上，按开始）</h1>
+<p class="sub">片头已经引出来的胶卷放进去，盖上遮光罩、按开始，之后不用管，洗完来取：机器自己装片、剪断、转着冲洗。两只小舵机：一只在旁边的小盒里，隔着罐壁用磁铁带转盘；一只在罐顶推刀，推到头顺便把销子抬起来。整机约 12 × 14 × 16 厘米。按“播放”从头看一遍，或者自己拖红条看每一步；罐子、罩子、舵机盒和转盘的两片侧板画成半透明。</p>
+<div id="view"><div id="load">正在载入模型…</div><div id="tip"></div></div>
+<div class="play"><button id="playBtn" type="button"><svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true"><path id="playIco" d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span id="playTxt">播放</span></button><div id="bar"><i></i></div></div>
 <div class="step"><div id="num">1</div><div><div id="ttl"></div><p id="txt"></p></div></div>
-<div class="ctl" id="ctl"><button id="play" type="button">播放</button><button id="shellBtn" type="button">外壳：显示</button><button id="sepBtn" type="button">驱动盒：拉开看</button><button id="supBtn" type="button">旁边的药水瓶：显示</button></div>
-<table>
-<tr><th></th><th>方案 B（一体机）</th><th>方案 C（小暗盒）</th></tr>
-<tr><td>机身</td><td>约 39 × 30 × 33 cm</td><td id="sz">—</td></tr>
-<tr><td>组成</td><td>一个整体</td><td id="sz2">—</td></tr>
-<tr><td>取片头</td><td>机器里做</td><td>另一个手持工具</td></tr>
-<tr><td>装片</td><td>电机</td><td>舵机自动</td></tr>
-<tr><td>电的东西</td><td>十几个电机、舵机、传感器</td><td>三只小舵机，一根线串起来</td></tr>
-<tr><td>剪断胶片</td><td>电动切刀</td><td>小舵机推刀</td></tr>
-<tr><td>洗完以后</td><td>自动拉出、烘干、扫描、切条</td><td>开盖，用手取出</td></tr>
-</table>
-<p class="note">没验证的：SCS0009 能不能设成连续转（冲洗时要一直转）；它的力气（约 2 公斤·厘米）带转盘装片够不够；片头用手插 9 厘米能不能顺利过钢珠。没画的：药水管接口、挡光细节。</p>
+<div class="ctl" id="ctl"><button id="outBtn" type="button" aria-pressed="false">拆开看</button><button id="hoodBtn" type="button" aria-pressed="true">遮光罩</button><button id="sepBtn" type="button" aria-pressed="false">舵机盒：拉开看</button><button id="bedBtn" type="button" aria-pressed="false">摆在打印床上的样子</button></div>
+
+<h2>和上一版比，改了什么</h2>
+<ul>
+<li>舵机从三只减到两只。提销子的那只去掉了：销子靠自己的重量落下，推刀的杆走到头时顺便把它抬起来。</li>
+<li>片盒挪到进片缝的另一侧、掉了个头。胶片顺着自己的卷曲方向进转盘；片头窄的那半边正好落在被带动的那片侧板一边。片盒座按胶卷片盒的国际标准（ISO 1007）重画。</li>
+<li>转盘入口的小钢珠后面加了一条打印出来的弹片，把钢珠轻轻压在片边上。上一版靠重力，方向是反的。</li>
+<li>后侧板只留一个缺口，轴上加一个小凸块：机器能自己把转盘转到“入口对准进片缝”的位置。上一版有 12 个缺口，对不对得上是碰运气。</li>
+<li>转盘的螺旋槽排密了一点（间距从 3.4 毫米改成 3.0 毫米），槽的总长从 1.6 米加到 1.8 米。按胶卷的国际标准，36 张的卷拉出来最短也有 1.6 米；上一版刚好装满，片尾收不进去。现在留了约 19 厘米的余量。</li>
+<li>带转盘的磁铁加大成 6 对 10 × 3 毫米的。上一版的力气只有需要的一半左右，会打滑。罐里的磁铁封在塑料和胶里，不碰药水。</li>
+<li>遮光罩改成一个整的，罩住整个罐顶，边上往下包 6 毫米；会动的零件全在罩子里面。出水口里加了挡光板。用程序追过光线：罩子的缝漏不到胶片上。</li>
+<li>刀片挪了 1.85 毫米。上一版胶片最边上约 0.4 毫米切不到。</li>
+<li>上一版很多零件只是摆着。现在罐顶用两头的卡扣扣住；片盒托板、进片缝块、舵机盒盖用螺丝；罐顶那只舵机用自带螺丝拧住；摇臂和磁铁盘套在舵机自带的舵盘上，再用一颗螺丝拧到轴上。</li>
+<li>舵机的安装孔距按厂家规格书改成 28.5 毫米。</li>
+</ul>
+
+<h2 id="parts">打印件（<span id="cnt"></span> 个）</h2>
+<div class="wrap"><table><thead><tr><th>编号</th><th>是什么</th><th>大小（毫米）</th><th>塑料</th><th>怎么打</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" id="sum"></p>
+
+<h2>要买的东西</h2>
+<ul>
+<li>飞特 SCS0009 舵机 2 只（和取片头器用的是同一种）。盒里自带的舵盘、固定螺丝、三口小接线板、连接线都用上：转盘那只用十字舵盘，推刀那只用单臂舵盘。两只的线接到药水控制盒。</li>
+<li>圆磁铁 直径 10 × 厚 3 毫米，12 颗（带转盘：罐内 6 颗、罐外 6 颗，相邻的正反交替）</li>
+<li>圆磁铁 直径 8 × 厚 2 毫米，4 颗（把舵机盒吸在罐子侧面）</li>
+<li>316 不锈钢珠 直径 3 毫米，2 颗（转盘入口；要 316 这种材质，别的会被漂白和定影的药水腐蚀）</li>
+<li>M3 × 25 不锈钢螺丝 1 颗，外径 9 毫米的 M3 大垫片 1 片（合起来当销子；最好也买 316 的）</li>
+<li>M3 平垫片（外径 7、厚 0.5 毫米）1 片：粘在罐壁外面，罐外磁铁盘顶着它转</li>
+<li>不锈钢单面刀片（带金属背的刮刀片，38 × 19 毫米）1 片，整片直接用，不用裁</li>
+<li>螺丝：2 毫米自攻螺丝 10 毫米长 2 颗（进片缝块）；2.6 毫米自攻螺丝 8 毫米长 4 颗（片盒托板、舵机盒盖各 2 颗）；M2 × 6 机牙螺丝 2 颗（摇臂、罐外磁铁盘连同舵盘拧到舵机轴上）</li>
+<li>内径 6 毫米的黑色不透光软管（出水口用，必须不透光）；扎带 1 根；环氧胶（封磁铁、粘垫片和刀片）</li>
+<li>黑色 PETG 料，约 500 克</li>
+</ul>
+
+<h2>装起来的顺序</h2>
+<ol>
+<li>转盘：两半轴用方销对接，粘成一根。前侧板套在有平口的一头粘住；后侧板套在另一头，按过三个小凸点就卡住了（不粘，它要能转一小段）。两颗钢珠按进入口旁边的小笼子。罐内磁铁盘放好 6 颗磁铁，灌胶封死，套在轴头上粘住。</li>
+<li>罐顶：进片缝块从下面拧两颗螺丝。刀片的金属背卡进刀架下面的斜槽里粘住，刀架放在两条台阶上，盖上片盒托板，拧两颗螺丝。</li>
+<li>罐顶的舵机：摇臂套在单臂舵盘上，一颗螺丝拧到舵机轴上，摇臂上的小柱插进刀架尾巴的槽里；舵机用自带的两颗螺丝拧在罐顶的两个小墩上。销子（M3 螺丝穿上大垫片）从上面插进罐顶的小圆筒。</li>
+<li>舵机盒：罐外磁铁盘放好 6 颗磁铁，套在十字舵盘上，一颗螺丝拧到舵机轴上。舵机的两只耳朵落进盒里的槽，盖上盒盖拧两颗螺丝。盒子和罐壁各粘 2 颗小磁铁（先试好吸的方向），罐壁外面正中粘那片小垫片。</li>
+<li>转盘放进罐子，扣上罐顶，舵机盒吸到侧面。</li>
+</ol>
+
+<h2>这一版没验证的地方</h2>
+<ul>
+<li>入口的钢珠加弹片：尺寸是按原理算的，没有打出来试过。建议先只打两片侧板和轴，用废胶片手动试。</li>
+<li>片头最前面约 5 厘米只有半宽，这一段只有一颗钢珠咬得到。手插 9 厘米能不能顺利过去，要试。</li>
+<li>舵机的力气：按厂家数据算有余量，没有实测。“摆不动了”“转到位了”都靠舵机自己报告的用力大小判断，门槛要拿实物调。</li>
+<li>遮光：只用程序追过光线，没有拿废胶片做过漏光测试。出水口必须接黑色不透光的软管。</li>
+<li>销子靠自重落下，灵不灵要试。</li>
+<li>转盘那只舵机冲洗时要连续转（一卷大约两千圈），它里面测角度的元件是会磨损的那种，能用多少卷不知道。</li>
+<li>取转盘时磁铁还吸着，估计要用一两公斤的力才提得起来，没试过。</li>
+<li>舵机自带舵盘的确切尺寸是按厂家照片估的，槽留了余量，到货先套一下。</li>
+<li>片盒尺寸取自标准，没有量过实物。</li>
+<li>电路和控制程序还没做（板子在药水控制盒里）。</li>
+</ul>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
-{
-const view = document.getElementById('view'), loadEl = document.getElementById('load');
+const view = document.getElementById('view'), q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true;
 view.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x262b31);
-const camera = new THREE.PerspectiveCamera(34, 1, 5, 5000);
+const camera = new THREE.PerspectiveCamera(36, 1, 5, 6000);
 const controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
-scene.add(new THREE.HemisphereLight(0xfbf7ef, 0x3a3f46, .85));
-const sun = new THREE.DirectionalLight(0xffffff, 1.0); sun.position.set(-300, 700, 500); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, {left: -400, right: 400, top: 400, bottom: -400, near: 50, far: 2000}); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xc4d8ff, .4); fill.position.set(500, 300, -400); scene.add(fill);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({color: 0x3f444b, roughness: .95}));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555a60, .85));
+const sun = new THREE.DirectionalLight(0xffffff, .85); sun.position.set(-300, 600, 400); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -500, right: 500, top: 500, bottom: -500, near: 10, far: 2000}); scene.add(sun);
+const lin = h => new THREE.Color(h).convertSRGBToLinear();          // colours are written as seen on screen; the renderer works with linear ones
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({color: lin(0x474c54), roughness: .95}));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);
-const clamp01 = x => Math.max(0, Math.min(1, x)), seg = (t, a, b) => clamp01((t - a) / (b - a)), ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; root.position.y = 104; scene.add(root);   // model: x = along the reel axis (drive box on +x), y = along the tank, z = up
+const bed = new THREE.Group(); bed.rotation.x = -Math.PI / 2; bed.scale.setScalar(.6); bed.visible = false; scene.add(bed);          // drawn smaller so that all the parts are in view
 function geoFrom(b64) { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(u8.buffer), 3)); g.computeVertexNormals(); return g; }
-function mkMat(e) { const c = new THREE.Color().setRGB(...e.color).convertSRGBToLinear(); let a = e.alpha; if (e.mat === 'shell') a = .16; if (e.mat === 'tank3') a = Math.min(a, .3);
-  return new THREE.MeshStandardMaterial({color: c, roughness: .5, metalness: e.metal || .1, side: THREE.DoubleSide, transparent: a < 1, opacity: a, depthWrite: a >= 1}); }
-
-(async function main() {
-  let J; try { J = await (await fetch('geometry.json')).json(); } catch (e) { loadEl.textContent = '模型载入失败：' + e; return; }
-  loadEl.remove();
-  const M = J.meta, G = J.groups;
-  root.position.y = -M.BODY[4];
-  function group(name, parent) { const g = new THREE.Group(); (parent || root).add(g);
-    for (const e of G[name]) { const m = new THREE.Mesh(geoFrom(e.b64), mkMat(e)); m.castShadow = e.alpha >= 1; m.receiveShadow = true; g.add(m); } return g; }
-  group('tank'); const topG = new THREE.Group(); root.add(topG); group('top', topG); const driveG = new THREE.Group(); root.add(driveG); group('drive', driveG); const dcase = group('dcase', driveG); dcase.visible = false;
-  const rotOut = new THREE.Group(); rotOut.position.set(0, M.RY, M.RZ); driveG.add(rotOut); group('rotorOut', rotOut); let sep = 0, sepGoal = 0;
-  const caseG = group('case'), supply = group('supply'), liquid = group('liquid'), knife = group('knife', topG);
-  const hinge = new THREE.Group(); hinge.position.set(0, M.BODY[3], 14); topG.add(hinge);
-  const hood = group('hood', hinge); hood.position.set(0, -M.BODY[3], -14);
-  const can = group('cassette', topG);
-  const reel = new THREE.Group(); reel.position.set(0, M.RY, M.RZ); root.add(reel);
-  group('hub', reel); const flB = group('flangeB', reel); group('rotor', reel); const flF = group('flangeF', reel);
-  [flB, flF].forEach(g => g.children.forEach(m => { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .35; m.material.depthWrite = false; m.castShadow = false; }));
-  caseG.visible = false; supply.visible = false;
-  document.getElementById('sz2').textContent = '暗盒 + 旁边一个小舵机盒，磁铁吸在一起';
-  document.getElementById('sz').textContent = '约 ' + M.SIZE.map(v => (v / 10).toFixed(0)).join(' × ') + ' cm';
-
-  // film: a ribbon along a line in the (y, z) plane, 35 mm wide in x
-  const fMat = new THREE.MeshStandardMaterial({color: 0x6b3a1a, roughness: .5, side: THREE.DoubleSide});
-  function ribbon(parent) { const m = new THREE.Mesh(new THREE.BufferGeometry(), fMat); parent.add(m);
-    m.set = pts => { const n = pts.length; if (n < 2) { m.visible = false; return; } m.visible = true; const p = new Float32Array(n * 6), idx = [];
-      for (let i = 0; i < n; i++) { p.set([-17.5, pts[i][0], pts[i][1], 17.5, pts[i][0], pts[i][1]], i * 6); if (i < n - 1) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); }
-      m.geometry.dispose(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); m.geometry = g; };
-    return m; }
-  const fOut = ribbon(root), fIn = ribbon(reel);
-  const PB = M.PITCH / (2 * Math.PI), R_M = M.R_M, DROP = M.LIP_Z - M.RZ, CUTL = M.KZ - M.RZ;
-  const thOf = s => (R_M - Math.sqrt(Math.max(0, R_M * R_M - 2 * PB * s))) / PB;          // spiral angle at arc length s from the mouth
-  function spiral(s0, s1) { const P = [], a0 = thOf(s0), a1 = thOf(s1), n = Math.max(2, Math.ceil((a1 - a0) / .12));
-    for (let i = 0; i <= n; i++) { const th = a0 + (a1 - a0) * i / n, r = R_M - PB * th; P.push([r * Math.cos(-th), r * Math.sin(-th)]); } return P; }
-  const WC = 1500, WE = WC + CUTL + 12;
-
-  const S = [
-    {t: 0, n: '放片盒', h: '放片盒，把片头顺着缝插到底', p: '翻开上盖，片盒嘴朝下放进托座，片头往下插约 9 厘米，有点卡手就到位了。'},
-    {t: 6, n: '合盖，按开始', h: '合上盖子，按开始。之后不用管', p: '从这里到洗完，全部是机器自己做。'},
-    {t: 9, n: '自动装片', h: '舵机带着转盘来回转，胶片一截一截走进去', p: '旁边小盒里的舵机隔着罐壁用磁铁带转盘的一片侧板来回转；另一片被销子顶住。入口两颗钢珠只让胶片往里走，来回一次进约 1 厘米。'},
-    {t: 22, n: '自动剪断', h: '胶片拉到头，舵机转不动了，机器自己剪', p: '舵机能感觉到转不动。罐顶前面一只小舵机推刀，把胶片从片盒上剪下来。'},
-    {t: 25, n: '片尾进去', h: '再转几下，片尾也进了转盘', p: '然后另一只小舵机把销子提起来，两片侧板可以一起转了。'},
-    {t: 28, n: '冲洗', h: '自动进药、转、排药、水洗', p: '药水控制盒按顺序送药，舵机带转盘连续转。到时间排掉换下一种，最后清水冲。'},
-    {t: 36, n: '取片', h: '响一声，把整个上半部分提起来，取出转盘', p: '罐子从顶板下面分成上下两半。上半部分（顶板连同片盒座、上盖、两只小舵机）是一个整体，掰开前后两个橙色卡扣，直接往上提走。转盘两头搁在两个开口的托座上，往上一提就出来。胶片已经不怕光，拿下来晾干。'}];
-  const T_END = 40;
-  const ctl = document.getElementById('ctl'), play = document.getElementById('play'), barI = document.querySelector('#bar i'), bar = document.getElementById('bar');
-  play.insertAdjacentHTML('beforebegin', S.map((s, i) => `<button type="button" data-i="${i}">${i + 1} ${s.n}</button>`).join(''));
-  const btns = [...ctl.querySelectorAll('button[data-i]')];
-  const q = new URLSearchParams(location.search);
-  let T = q.has('t') ? +q.get('t') : 0, playing = false, cur = -1, last = performance.now();
-  const setPlay = v => { playing = v; play.textContent = v ? '暂停' : '播放'; };
-  ctl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    if (b === play) { if (!playing && T >= T_END - .1) T = 0; setPlay(!playing); }
-    else if (b.dataset.i) { T = S[+b.dataset.i].t + .01; setPlay(false); }
-    else if (b.id === 'sepBtn') { sepGoal = sepGoal ? 0 : 55; b.textContent = sepGoal ? '驱动盒：合上' : '驱动盒：拉开看'; }
-    else if (b.id === 'shellBtn') { caseG.visible = !caseG.visible; dcase.visible = caseG.visible; b.textContent = caseG.visible ? '外壳：隐藏' : '外壳：显示'; }
-    else if (b.id === 'supBtn') { supply.visible = !supply.visible; b.textContent = supply.visible ? '旁边的药水瓶：隐藏' : '旁边的药水瓶：显示'; } });
-  { let drag = false; const seek = e => { const r = bar.getBoundingClientRect(); T = clamp01((e.clientX - r.left) / r.width) * T_END * .999; setPlay(false); };
-    bar.addEventListener('pointerdown', e => { drag = true; bar.setPointerCapture(e.pointerId); seek(e); }); bar.addEventListener('pointermove', e => { if (drag) seek(e); });
-    bar.addEventListener('pointerup', () => drag = false); bar.addEventListener('pointercancel', () => drag = false); }
-  if (q.has('shell')) { caseG.visible = true; dcase.visible = true; supply.visible = true; }
-  if (q.has('sep')) sepGoal = sep = 55;
-  function state(t) {
-    const drop = 60 * (1 - ease(seg(t, .5, 4)));
-    can.position.set(0, M.CAN[0], M.CAN[1] + drop); can.visible = true;
-    hinge.rotation.x = -1.9 * (1 - ease(seg(t, 6, 8.5)));
-    topG.position.z = 150 * ease(seg(t, 36.4, 37.8)); topG.position.y = 150 * ease(seg(t, 37.2, 38.2)); reel.position.z = M.RZ + 140 * ease(seg(t, 38.3, 39.7));
-    const w = t < 22 ? WC * ease(seg(t, 9.3, 21.7)) : WC + (WE - WC) * ease(seg(t, 25.3, 27.7));
-    const cutDone = t >= 23.6;
-    knife.position.y = 6.2 * (seg(t, 22.8, 23.6) - seg(t, 23.9, 24.6));
-    flF.rotation.x = t > 9.3 && t < 27.7 ? .12 * Math.sin(t * 9) : 0;
-    const spin = t >= 28.5 ? (t - 28.5) * 2.2 : 0; reel.rotation.x = Math.min(spin, 7.5 * 2.2 + 0) * (t < 36 ? 1 : 1);
-    liquid.visible = t >= 28.8 && t < 35.6; rotOut.rotation.x = reel.rotation.x;
-    // outside part
-    if (!cutDone) { const lead = t < 9.3 ? 36 : DROP; fOut.set([[M.YS, M.LIP_Z + drop], [M.YS, M.LIP_Z + drop - (t < 9.3 ? lead : DROP + drop)]]); }
-    else { const out = WC + CUTL - w; out > .5 ? fOut.set([[M.YS, M.RZ + out], [M.YS, M.RZ]]) : fOut.set([]); }
-    const tail = cutDone ? Math.max(0, w - WC - CUTL) : 0;
-    w > 1 ? fIn.set(spiral(tail, w)) : fIn.set([]);
-  }
+const PAL = {'01_tub': 0x9db4cc, '02_top': 0x3f7fbf, '03_cap': 0x5aa469, '04_slit_block': 0x8d6cc2, '05_hood': 0x30343a, '06_knife_carrier': 0xe0b12e, '07_hub_front': 0xc7c9cc, '08_hub_back': 0xa9adb3,
+  '09_dowel': 0x6b7078, '10_flange_front': 0xf1efe8, '11_flange_back': 0xdcd8cc, '12_rotor_in': 0x2f9c95, '13_rotor_out': 0x2f9c95, '14_drive_box': 0x7c8794, '15_drive_lid': 0x99a3ae, '16_crank_knife': 0xc44f7a};
+const SEE = {'01_tub': .3, '05_hood': .3, '14_drive_box': .3, '15_drive_lid': .3, '10_flange_front': .45, '11_flange_back': .45};      // drawn see-through while the machine is shown assembled
+// where each part goes in the taken-apart view (model x, y, z)
+const OUTV = {'02_top': [0, 0, 58], buy_servo_knife: [0, 0, 58], '16_crank_knife': [-24, 0, 58], buy_horn_knife: [-13, 0, 58], '04_slit_block': [0, 0, 22],
+  '06_knife_carrier': [0, 0, 80], buy_blade: [0, 0, 70], buy_pin_screw: [-34, 0, 100], buy_pin_washer: [-34, 0, 88], '03_cap': [0, 0, 102], buy_cassette: [0, 0, 132], '05_hood': [-125, 0, 30],
+  '11_flange_back': [-52, -150, 0], buy_ball_back: [-52, -150, 0], '08_hub_back': [-24, -150, 0], '09_dowel': [0, -150, 0], '07_hub_front': [24, -150, 0], '10_flange_front': [52, -150, 0], buy_ball_front: [52, -150, 0],
+  '12_rotor_in': [72, -150, 0], buy_mag_in: [84, -150, 0], buy_wall_washer: [10, 0, 0], '13_rotor_out': [44, 0, 0], buy_mag_out: [56, 0, 0], buy_horn_reel: [66, 0, 0], buy_servo_reel: [84, 0, 0],
+  '14_drive_box': [132, 0, 0], buy_mag_box: [124, 0, 0], '15_drive_lid': [132, 0, 46]};
+const S = [
+  {a: 0, n: '转盘到位', h: '扣好罐顶，转盘自己慢慢转到位', p: '舵机带着转盘往回转，直到罐顶那根销子落进后侧板上唯一的缺口，转不动了就停。这时转盘的入口正对着进片缝。不用按任何东西，通着电它自己会做，好了屏幕上有提示。'},
+  {a: .07, n: '放片盒', h: '片头插进缝里，片盒落进托座', p: '先把片头拉出约 9 厘米，对准罐顶的缝插下去，片盒跟着落座；片轴凸出来的那头朝舵机盒。插到有点卡手，就是片头过了入口的小钢珠。'},
+  {a: .17, n: '盖罩，按开始', h: '盖上遮光罩，按开始。之后不用管', p: '罩子把整个罐顶罩住，边上往下包住罐口。从这里到洗完，全是机器自己做。'},
+  {a: .24, n: '自动装片', h: '转盘的前侧板来回摆，胶片一截一截走进去', p: '后侧板被销子卡着不动；舵机隔着罐壁用磁铁带着轴和前侧板来回摆约 35 度。入口两颗小钢珠只让胶片往里走：往前摆时前面那颗咬住片边带进去，往回摆时后面那颗咬住不让退。这里只画了 8 下；实际一下进约 2.6 厘米，一卷要摆 60 下左右。'},
+  {a: .50, n: '剪断', h: '胶片拉到头，舵机摆不动了，机器就剪', p: '罐顶的小舵机用摇臂推着刀架往前走 11 毫米，斜着的刀刃把胶片从片盒上切下来。'},
+  {a: .57, n: '片尾进去', h: '再摆几下，片尾也进了转盘；然后刀架接着往前，把销子抬起来', p: '刀架最后 3.5 毫米的行程里，它上面的斜块把销子抬起 5.6 毫米。销子一离开缺口，两片侧板就能一起转了。'},
+  {a: .66, n: '冲洗', h: '进药水，转盘连续慢慢转；到时间排掉，换下一种，最后清水冲', p: '药水由药水控制盒从罐底的接嘴送进来、再抽回去。药水只到转盘一半高，转盘一直转，每一圈胶片都轮流浸到。'},
+  {a: .88, n: '取片', h: '洗完了：摘下罩子，掰开两头的卡扣，提走罐顶，提出转盘', p: '刀架先退回去，销子落下。罐顶连同片盒座、小舵机是一个整体，直接提走。转盘两头搁在开口的托座上，往上一提就出来（磁铁还吸着，要稍用点力）。胶片已经不怕光，拿下来晾干。转盘要完全干了才能装下一卷，湿的会粘住胶片。'}];
+fetch('print.json').then(r => r.json()).then(D => {
+  document.getElementById('load').remove();
+  const G = D.groups, M = D.meta, parts = M.parts, obj = {}, inner = {}, mesh = {}, bedObj = {}, mats = {};
+  const AX = [0, M.RY, M.RZ], KP = [0, M.KS.y, M.KS.z];
+  const HUB = ['07_hub_front', '08_hub_back', '09_dowel', '10_flange_front', '12_rotor_in', 'buy_ball_front', 'buy_mag_in'], BACK = ['11_flange_back', 'buy_ball_back'],
+    ROUT = ['13_rotor_out', 'buy_horn_reel', 'buy_mag_out'], CRANK = ['16_crank_knife', 'buy_horn_knife'], REELS = HUB.concat(BACK),
+    DRIVE = ROUT.concat(['14_drive_box', '15_drive_lid', 'buy_servo_reel', 'buy_mag_box']),
+    TOPS = ['02_top', '03_cap', '04_slit_block', '06_knife_carrier', 'buy_blade', '16_crank_knife', 'buy_horn_knife', 'buy_servo_knife', 'buy_pin_screw', 'buy_pin_washer', 'buy_cassette'];
+  const PIV = {}; for (const k of HUB.concat(BACK, ROUT)) PIV[k] = AX; for (const k of CRANK) PIV[k] = KP;
+  function holder(k, m, pivot) { const g = new THREE.Group(), h = new THREE.Group(); root.add(g); g.add(h); h.add(m);
+    if (pivot) { h.position.set(pivot[0], pivot[1], pivot[2]); m.position.set(-pivot[0], -pivot[1], -pivot[2]); } obj[k] = g; inner[k] = h; mesh[k] = m; }
+  for (const p of parts) {
+    const mk = () => new THREE.MeshStandardMaterial({color: lin(PAL[p.name]), roughness: .6, metalness: .05, side: THREE.DoubleSide}); mats[p.name] = [mk(), mk()];
+    const a = new THREE.Mesh(geoFrom(G[p.name][0].b64), mats[p.name][0]); a.castShadow = a.receiveShadow = true; holder(p.name, a, PIV[p.name]);
+    const b = new THREE.Mesh(geoFrom(G[p.name + '@bed'][0].b64), mats[p.name][1]); b.castShadow = b.receiveShadow = true; bed.add(b); bedObj[p.name] = b; }
+  for (const k in G) if (k.startsWith('buy_')) { const g = new THREE.Group(), can = k === 'buy_cassette', horn = k.startsWith('buy_horn');
+    for (const e of G[k]) { const c = new THREE.Color(e.color[0], e.color[1], e.color[2]); c.convertSRGBToLinear();
+      const m = new THREE.Mesh(geoFrom(e.b64), new THREE.MeshStandardMaterial({color: can ? lin(0xf2c200) : horn ? lin(0xe8e8e8) : c, roughness: .45, metalness: can || horn ? .1 : (e.metal || .1) * .6, side: THREE.DoubleSide, transparent: can, opacity: can ? .38 : 1, depthWrite: !can}));
+      m.castShadow = !can; if (can) m.renderOrder = 5; g.add(m); }
+    holder(k, g, PIV[k]); }
+  // see-through on / off (off in the taken-apart view)
+  let seeNow = null;
+  function setSee(on) { if (seeNow === on) return; seeNow = on; for (const k in SEE) { const m = mats[k][0]; m.transparent = on; m.opacity = on ? SEE[k] : 1; m.depthWrite = !on; m.needsUpdate = true; mesh[k].castShadow = !on; mesh[k].renderOrder = on ? (k === '01_tub' || k === '05_hood' ? 8 : 6) : 0; } }
+  // film: the roll left in the cassette, the straight piece from the cassette down to the reel, the part wound into the reel
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 35, 40), new THREE.MeshStandardMaterial({color: lin(0x5a3216), roughness: .6})); roll.rotation.z = Math.PI / 2; roll.position.set(0, M.CY, M.CZ); inner.buy_cassette.add(roll);
+  const fMat = new THREE.MeshStandardMaterial({color: lin(0x7a431d), roughness: .5, side: THREE.DoubleSide});
+  const eMat = new THREE.LineBasicMaterial({color: lin(0x2e1606)});
+  function ribbon(parent) { const m = new THREE.Mesh(new THREE.BufferGeometry(), fMat), ln = new THREE.LineSegments(new THREE.BufferGeometry(), eMat); parent.add(m); m.add(ln);   // + its two edges as lines: seen from the side a ribbon has no thickness
+    m.set = pts => { const n = pts.length; if (n < 2) { m.visible = false; return; } m.visible = true; const p = new Float32Array(n * 6), idx = [], ed = [];
+      for (let i = 0; i < n; i++) { p.set([pts[i][2], pts[i][0], pts[i][1], pts[i][3], pts[i][0], pts[i][1]], i * 6); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); ed.push(a, a + 2, a + 1, a + 3); } }
+      ed.push(0, 1, 2 * n - 2, 2 * n - 1); const at = new THREE.BufferAttribute(p, 3);
+      m.geometry.dispose(); m.geometry = new THREE.BufferGeometry(); m.geometry.setAttribute('position', at); m.geometry.setIndex(idx); m.geometry.computeVertexNormals();
+      ln.geometry.dispose(); ln.geometry = new THREE.BufferGeometry(); ln.geometry.setAttribute('position', at); ln.geometry.setIndex(ed); }; return m; }
+  const fOut = ribbon(root), fInG = new THREE.Group(), fInP = new THREE.Group(); root.add(fInG); fInG.add(fInP); fInP.position.set(AX[0], AX[1], AX[2]); const fIn = ribbon(fInP);
+  const mix = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+  const wid = d => [mix(-5.5, -17.5, (d - 47.5) / 10), 17.5];                                  // the first 47.5 mm of a film are only half as wide (the half on the drive side)
+  const PB = M.PITCH / (2 * Math.PI), RM = M.R_OUT, phi = s => (RM - Math.sqrt(Math.max(0, RM * RM - 2 * PB * s))) / PB;      // spiral angle at the length s past the reel's entry
+  function spiral(s0, s1, w) { const pts = [], a0 = phi(s0), a1 = phi(s1), n = Math.max(2, Math.ceil((a1 - a0) / .1));
+    for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, r = RM - PB * a, s = RM * a - PB * a * a / 2; pts.push([r * Math.cos(a), -r * Math.sin(a)].concat(wid(w - s))); } return pts; }
+  const LIQ = [0xc98a1e, 0xd9d05a, 0x5aa9ee].map(lin);
+  const liquid = new THREE.Mesh(new THREE.BoxGeometry(59.6, 112.6, 53), new THREE.MeshStandardMaterial({color: LIQ[0], roughness: .2, transparent: true, opacity: .5, depthWrite: false})); liquid.position.set(0, -70.5, -74.5); liquid.renderOrder = 7; root.add(liquid);
+  // table of the printed parts
+  const rows = document.getElementById('rows'); let sel = null;
+  for (const p of parts) { const tr = document.createElement('tr'); tr.dataset.k = p.name;
+    for (const [t, c] of [[p.name.slice(0, 2), 'n'], [p.title, ''], [p.size.map(v => Math.round(v)).join(' × '), 'n'], [Math.max(1, Math.round(p.cm3 * 1.27)) + ' 克', 'n'], [p.note, '']]) { const td = document.createElement('td'); td.textContent = t; td.className = c; tr.appendChild(td); }
+    tr.addEventListener('click', () => pick(sel === p.name ? null : p.name)); rows.appendChild(tr); }
+  document.getElementById('cnt').textContent = parts.length;
+  document.getElementById('sum').textContent = '合计约 ' + Math.round(M.plastic_cm3 * 1.27) + ' 克塑料（按实心算）。最大的两件是罐子下半和遮光罩，A1 mini（180 毫米）都放得下（打印床视图里的红框 = 180 毫米见方）。没写层高的用 0.2 毫米；全部不用支撑。点表格里的一行，对应的零件会变红。';
+  const tip = document.getElementById('tip');
+  function pick(k) { sel = k; for (const p of parts) for (const m of mats[p.name]) m.emissive.setHex(p.name === k ? 0xb01010 : 0);
+    for (const tr of rows.children) tr.classList.toggle('on', tr.dataset.k === k);
+    const p = parts.find(v => v.name === k); tip.style.display = p ? 'block' : 'none'; if (p) tip.textContent = p.name.slice(0, 2) + '　' + p.title; }
+  const bar = document.getElementById('bar'), barI = bar.firstElementChild, ctl = document.getElementById('ctl'), outBtn = document.getElementById('outBtn'), hoodBtn = document.getElementById('hoodBtn'), sepBtn = document.getElementById('sepBtn'), bedBtn = document.getElementById('bedBtn');
+  let T = Math.max(0, Math.min(1, +(q.get('t') || 0))), E = q.get('out') === '1' ? 1 : 0, showHood = q.get('hood') !== '0', sep = q.get('sep') === '1' ? 55 : 0;
+  const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), ease = x => x * x * (3 - 2 * x), btns = [];
+  // n swings forward and back while u goes 0 -> 1: [how far the front side plate is swung (0..1), share of the film that has gone in]
+  function strokes(u, n) { const x = u * n, k = Math.min(n - 1, Math.floor(x)), f = x - k; return [f < .5 ? ease(2 * f) : ease(2 - 2 * f), (k + (f < .5 ? ease(2 * f) : 1)) / n]; }
+  S.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = (i + 1) + ' ' + s.n; b.addEventListener('click', () => setT(s.a + .001)); ctl.insertBefore(b, outBtn); btns.push(b); });
+  function setT(v) { T = Math.max(0, Math.min(1, v)); draw(); }
+  // play button: runs the bar to its end in DUR seconds.  Nothing plays until it is pressed; taking hold of the bar stops it; the camera is never touched
+  const playBtn = document.getElementById('playBtn'), playIco = document.getElementById('playIco'), playTxt = document.getElementById('playTxt'), DUR = 70; let playing = false, last = 0, playLbl = '';
+  function play(on) { if (on) { if (T >= 1) T = 0; E = 0; bed.visible = false; root.visible = true; labels(); last = performance.now(); } playing = on; draw(); }
+  playBtn.addEventListener('click', () => play(!playing));
+  const Z3 = [0, 0, 0], RHO = M.RHO * Math.PI / 180, KA = M.KN_A * Math.PI / 180, LIP = M.CZ - 12.75, CUTH = 26.7 - M.RZ, W0 = 12.25, WC = 1525, TAIL = 95;      // drawn for the shortest standard 36-exposure film (ISO 1007: 1602 mm from the tongue end to the cassette lip)
+  function draw() { barI.style.width = (100 * T) + '%';
+    const lbl = playing ? '暂停' : T >= 1 ? '重播' : '播放'; if (lbl !== playLbl) { playLbl = lbl; playTxt.textContent = lbl; playIco.setAttribute('d', playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2 1l9 5-9 5z'); }
+    let k = 0; for (let i = 0; i < S.length; i++) if (T >= S[i].a) k = i;
+    document.getElementById('num').textContent = k + 1; document.getElementById('ttl').textContent = S[k].h; document.getElementById('txt').textContent = S[k].p; btns.forEach((b, i) => b.setAttribute('aria-current', i === k ? 'step' : 'false'));
+    const live = E === 0 && !bed.visible; setSee(E === 0);
+    for (const k2 in obj) { const o = OUTV[k2] || Z3; obj[k2].position.set(o[0] * E, o[1] * E, o[2] * E); obj[k2].visible = true; }
+    let th = 0, sw = 0, dy = 0, pin = 0, rz = 0, lv = 0, li = 0; fOut.visible = fIn.visible = false; fInG.position.z = 0;
+    if (live) {
+      const home = -2.3 * (1 - ease(seg(T, .008, .055)));                                      // step 1: the reel turns back until the notch is under the pin
+      const [swL, adL] = strokes(seg(T, .25, .49), 8), [swT, adT] = strokes(seg(T, .578, .622), 3);
+      th = home + 2 * Math.PI * 6 * seg(T, .668, .872); sw = swL + swT;
+      dy = 11 * ease(seg(T, .51, .55)) + (M.KN_STROKE - 11) * ease(seg(T, .628, .652)) - M.KN_STROKE * ease(seg(T, .885, .905));
+      pin = Math.max(3.2 * seg(-home, .03, .09), Math.min(M.PIN_UP, Math.max(0, (dy - 11.5) * Math.tan(Math.PI / 3) - .4)));      // riding on the rim / lifted by the knife bar
+      const drop = 100 * (1 - ease(seg(T, .078, .15))); obj.buy_cassette.position.z += drop; obj.buy_cassette.visible = T >= .068;
+      obj['05_hood'].position.x -= 140 * ease(seg(T, .922, .936)); obj['05_hood'].position.z += 130 * (1 - ease(seg(T, .175, .225))) + 60 * ease(seg(T, .91, .922)) - 170 * ease(seg(T, .936, .948));
+      obj['05_hood'].visible = T >= .17 && showHood;
+      const tz = 95 * ease(seg(T, .948, .96)) - 178.5 * ease(seg(T, .972, .982)), ty = 150 * ease(seg(T, .96, .972)); for (const k2 of TOPS) { obj[k2].position.y += ty; obj[k2].position.z += tz; }
+      rz = 150 * ease(seg(T, .982, .998)); for (const k2 of REELS) obj[k2].position.z += rz; fInG.position.z = rz;
+      for (const k2 of DRIVE) obj[k2].position.x += sep;
+      // film
+      const cut = T >= .546, adv = TAIL * adT, w = T < .25 ? W0 - drop : W0 + (WC - W0) * adL + adv, topZ = cut ? M.RZ + CUTH - adv : LIP + drop, botZ = Math.max(M.RZ, M.RZ - w);
+      if (obj.buy_cassette.visible && topZ > botZ + .3) { const pts = []; for (let z = topZ; z > botZ; z -= 3) pts.push([M.YS, z].concat(wid(w + z - M.RZ))); pts.push([M.YS, botZ].concat(wid(w + botZ - M.RZ))); fOut.set(pts); }
+      if (w > .5) fIn.set(spiral(cut ? Math.max(0, adv - CUTH) : 0, w, w));
+      const left = 1 - seg(w, W0, WC), rr = 5.2 + 5.8 * left; roll.scale.set(rr, 1, rr);
+      for (let i = 0; i < 3; i++) { const t0 = .668 + i * .068, f = ease(seg(T, t0, t0 + .012)) - ease(seg(T, t0 + .054, t0 + .066)); if (f > lv) { lv = f; li = i; } }
+    } else roll.scale.set(11, 1, 11);
+    liquid.visible = lv > .01; liquid.scale.z = Math.max(.01, lv); liquid.position.z = -101 + 53 * lv / 2; liquid.material.color.copy(LIQ[li]);
+    for (const k2 of HUB.concat(ROUT)) inner[k2].rotation.x = th - RHO * sw; for (const k2 of BACK) inner[k2].rotation.x = th; fInP.rotation.x = th;
+    for (const k2 of CRANK) inner[k2].rotation.x = -(Math.asin((dy - M.KN_STROKE / 2) / M.KN_R) + KA);
+    obj['06_knife_carrier'].position.y += dy; obj.buy_blade.position.y += dy; obj.buy_pin_screw.position.z += pin; obj.buy_pin_washer.position.z += pin; }
+  function fromEvent(ev) { const r = bar.getBoundingClientRect(); setT((ev.clientX - r.left) / r.width); }
+  bar.addEventListener('pointerdown', ev => { playing = false; bar.setPointerCapture(ev.pointerId); fromEvent(ev); });
+  bar.addEventListener('pointermove', ev => { if (bar.hasPointerCapture(ev.pointerId)) fromEvent(ev); });
+  // bed view: rows, biggest first; the red square is the 180 mm bed
+  const order = parts.slice().sort((a, b) => b.size[1] - a.size[1]); let x = 0, y = 0, rowH = 0; const W = 400, pos = {};
+  for (const p of order) { if (x + p.size[0] > W) { x = 0; y += rowH + 12; rowH = 0; } pos[p.name] = [x + p.size[0] / 2, y + p.size[1] / 2]; x += p.size[0] + 12; rowH = Math.max(rowH, p.size[1]); }
+  const tot = y + rowH; for (const p of parts) bedObj[p.name].position.set(pos[p.name][0] - W / 2, -(pos[p.name][1] - tot / 2) - 10, .2);
+  const sq = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(180, 180)), new THREE.LineBasicMaterial({color: 0xd92b2b})); sq.position.set(-W / 2 + 90, tot / 2 - 10 - 90, .4); bed.add(sq);
+  function labels() { outBtn.setAttribute('aria-pressed', !!E); hoodBtn.setAttribute('aria-pressed', showHood); hoodBtn.textContent = '遮光罩：' + (showHood ? '显示' : '隐藏');
+    sepBtn.setAttribute('aria-pressed', sep > 0); sepBtn.textContent = sep > 0 ? '舵机盒：合上' : '舵机盒：拉开看'; bedBtn.setAttribute('aria-pressed', bed.visible); }
+  outBtn.addEventListener('click', () => { E = E ? 0 : 1; labels(); draw(); });
+  hoodBtn.addEventListener('click', () => { showHood = !showHood; labels(); draw(); });
+  sepBtn.addEventListener('click', () => { sep = sep ? 0 : 55; labels(); draw(); });
+  bedBtn.addEventListener('click', () => { bed.visible = !bed.visible; root.visible = !bed.visible; labels(); draw(); });
+  if (q.get('bed') === '1') { bed.visible = true; root.visible = false; }
+  labels(); draw(); if (q.has('pick')) pick(q.get('pick'));
   function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-  new ResizeObserver(resize).observe(view); resize();
-  camera.position.set(-330, 300, 420); controls.target.set(20, 110, 70);
+  addEventListener('resize', resize); resize();
+  camera.position.set(-130, 235, 395); controls.target.set(14, 88, 72);          // set once; the page never moves the camera afterwards
   if (q.has('cam')) { const c = q.get('cam').split(',').map(Number); camera.position.set(c[0], c[1], c[2]); controls.target.set(c[3], c[4], c[5]); }
-  function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (playing) { T += dt; if (T >= T_END) { T = T_END - .01; setPlay(false); } }
-    sep += (sepGoal - sep) * .12; driveG.position.x = sep; state(T); let i = 0; S.forEach((s, j) => { if (T >= s.t) i = j; });
-    if (i !== cur) { cur = i; document.getElementById('num').textContent = i + 1; document.getElementById('ttl').textContent = S[i].h; document.getElementById('txt').textContent = S[i].p; btns.forEach((b, j) => b.setAttribute('aria-current', j === i ? 'step' : 'false')); }
-    barI.style.width = (100 * T / T_END) + '%'; controls.update(); renderer.render(scene, camera); requestAnimationFrame(frame); }
-  requestAnimationFrame(frame);
-})();
-}
+  (function frame() { if (playing) { const now = performance.now(); setT(T + Math.min(.1, (now - last) / 1000) / DUR); last = now; if (T >= 1) play(false); }
+    controls.update(); renderer.render(scene, camera); requestAnimationFrame(frame); })();
+}).catch(e => { const l = document.getElementById('load'); if (l) l.textContent = '模型载入失败：' + e; });
 </script>
 </body>
 </html>
