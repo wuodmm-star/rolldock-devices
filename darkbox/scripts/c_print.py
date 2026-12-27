@@ -54,7 +54,7 @@ ROT_R = 20.5
 # 12-27 later, the user: "舵机盒凸在另一侧不能接受".  The drive box is now a slab over the whole +x side: 119 long, 172.2 tall, 45 thick like the retriever
 # on the other side.  Tray (outer shell, printed on its plain outer face, open toward the tank) + inner plate.  Like the retriever it stands 3.5 off the
 # tank wall (the hood's skirt passes both), on four pads of the wall: two with lock magnets, two with studs.  It hangs on the studs, 0.3 off the table.
-BOX_X, BOX_OUT, BOX_Z0, BW, PL_T = 36.5, 81.5, -103.7, 2.0, 3.6     # plane of the plate's face; outer face; bottom; wall of the tray; plate
+BOX_X, BOX_OUT, BOX_Z0, BW, PL_T = 36.5, 96.5, -103.7, 2.0, 3.6     # plane of the plate's face; outer face (12-28: 60 thick, was 45: room for a pump whose real size is not known); bottom; wall of the tray; plate
 DOCK = list(SIDE_MAG)                                       # two lock magnets 8 x 2 (they only pull): the same places as on the other side
 STUD = [(SIDE_MAG[0][0], -88.0), (SIDE_MAG[1][0], -88.0)]    # two diamond studs on pads of the tank wall, in sockets of the plate (they locate and take the servo's twist)
 ROT_POCKET = 38.5                                           # floor of the plate's pocket behind the outer magnet disc (the disc's back face is at 37.7)
@@ -89,6 +89,10 @@ def sector(r0, r1, d0, d1): return arc(r1, d0, d1) + arc(r0, d1, d0)
 # ---------------------------------------------------------------------------------------------------------------- tank
 HOOK = [(-129.7, -30.0), (-133.6, -26.1), (-133.6, 6.3), (-136.4, 9.1), (-136.4, 11.7), (-129.6, 11.7), (-129.3, 11.4), (-129.3, 11.3),
         (-130.8, 9.8), (-130.8, -20.0), (-129.7, -21.1)]                                                 # (y, z): spring arm on the end wall (root grows out at 45 deg: no support), 45 deg nose over the roof edge, thumb tab
+# Magnets 8 x 2 that hold the roof on the tank (12-28).  They sit in the four corners: there they are outside the path of the reel when it is lifted out
+# (its side plates reach |x| 20.25, the film |x| 17.5).  A first try, one bracket 10 x 3 in the middle of each end, stood 3.4 mm in the way of a full film at the -y end.
+MAGT = [(sx * 26.4, y) for y in (-122.4, -18.6) for sx in (-1, 1)]      # in the tank: on four small corner brackets under the roof
+MAGO = [(sx * 24.9, y) for y in (-121.9, -19.1) for sx in (-1, 1)]      # in the roof: 1.6 further in (its groove for the tank rim ends at 29.8); about 0.3 kgf a pair
 def mirror_y(pts): return [(-141.0 - y, z) for y, z in reversed(pts)]                                    # the other end of the tank (y -130 <-> -11)
 
 def tub():
@@ -101,7 +105,7 @@ def tub():
           prism_xz([(-30.1, -101.1), (30.0, -101.1), (-30.1, -99.8)], -127.1, -13.9),                      # the floor falls toward the port: 1.2 across the tank ..
           prism_yz([(-127.1, -101.1), (PORT_Y, -101.1), (-127.1, -99.9)], -30.1, 30.1), prism_yz([(PORT_Y, -101.1), (-13.9, -101.1), (-13.9, -100.6)], -30.1, 30.1),      # .. and along it from both ends (the reel's side plates end at -98)
           cylx(2.2, 0.35, (29.825, RY, RZ)), cylx(1.2, 0.6, (29.7, RY, RZ)),                              # thrust button: the inner magnet disc runs on it
-          prism_yz(HOOK, -7, 7), prism_yz(mirror_y(HOOK), -7, 7),
+          *[prism_yz([(yw, 5.2 - 9.6), (yw, 8.8), (yw + sg * 9.6, 8.8), (yw + sg * 9.6, 5.2)], min(sx * 21.5, sx * 30.1), max(sx * 21.5, sx * 30.1)) for yw, sg in ((-127.1, 1), (-13.9, -1)) for sx in (-1, 1)],      # the four corner brackets (45 deg underneath: print without support, and a side plate that wanders is pushed clear instead of caught)
           *[prism_xz([(-32.9, z + 6.0), (DOCK_X, z + 6.0), (DOCK_X, z - 6.0), (-32.9, z - 6.0 + DOCK_X + 32.9)], y - 6.0, y + 6.0) for y, z in SIDE_MAG],     # pads for the retriever's holding magnets: 45 deg underneath, print without support
           *[prism_xz([(32.9, z + 6.0), (BOX_X, z + 6.0), (BOX_X, z - 6.0), (32.9, z - 6.0 - BOX_X + 32.9)], y - 6.0, y + 6.0) for y, z in DOCK + STUD],     # the same pads for the drive box: two with magnets, two with studs
           *[diamond(3.5, 1.7, BOX_X - 0.1, y, z) for y, z in STUD],
@@ -111,6 +115,7 @@ def tub():
             cylx(ROT_R + 1.0, 1.5, (32.35, RY, RZ)),                                                      # thin wall (1.6 left) between the two magnet discs
             cylx(2.5, 8.0, (33.0, PORT_Y, PORT_Z)),                                                       # port bore: its bottom is the tank floor
             cylx(4.8, 5.1, (BOX_X - 2.5, PORT_Y, PORT_Z))]                                                # socket for a 5 mm piece of 6 x 9 silicone hose: the box's spigot plugs into it
+    cuts += [cylz(4.1, 2.4, (x, y, 7.65)) for x, y in MAGT]                                              # their pockets, open at the top; the magnet is sealed in with epoxy
     cuts += [cylx(4.1, 2.2, (DOCK_X + 1.0, y, z)) for y, z in SIDE_MAG]                                 # their pockets, open outward: the tank wall itself stays 3 thick
     cuts += [cylx(4.1, 2.2, (BOX_X - 1.0, y, z)) for y, z in DOCK]                                      # lock magnets 8 x 2 in their pads, open outward as on the other side
     return U(C(s, *cuts), cylx(4.0, 0.58, (31.79, RY, RZ)))                                                 # boss outside, opposite the thrust button: a steel washer is glued on it and the outer disc runs on that
@@ -140,7 +145,7 @@ def top():
     cuts += [cylz(0.85, 7, (s * 8.0, -34.3, 12.4)) for s in (-1, 1)]                                      # pilot holes for the slit block's screws (they end inside the ramp)
     cuts += [cylz(1.0, 8.5, (s * 26.5, -60.0, 25.0)) for s in (-1, 1)]                                    # pilot holes for the cap screws
     cuts += [cylx(0.85, 5, (kx + 2.0, KS["y"] - 5.7 + d, KS["z"])) for d in (-14.25, 14.25)]             # pilot holes for the servo ear screws (28.5 apart by the maker's drawing)
-    for pts in (HOOK_REB, HOOK_LEAD, mirror_y(HOOK_REB), mirror_y(HOOK_LEAD)): cuts.append(prism_yz(pts, -7.6, 7.6))
+    cuts += [cylz(4.1, 2.25, (x, y, 10.025)) for x, y in MAGO]                                            # pockets from below for the roof's four magnets (sealed with epoxy); 0.85 of roof stays above them
     return C(U(*I), *cuts)
 HOOK_REB = [(-130.1, 10.4), (-129.1, 11.4), (-129.1, 12.1), (-130.1, 12.1)]                               # (y, z) notch in the roof end the hook nose sits in
 HOOK_LEAD = [(-130.1, 8.9), (-128.9, 8.9), (-130.1, 10.1)]                                                # lead-in: pushes the hook aside when the roof comes down
@@ -168,18 +173,16 @@ def slit_block():
 
 GRIP = (-122.0, -58.0, 48.5)                   # sunk grip in the hood's top: from y, to y, floor z
 def hood():
-    """one cover over the whole roof.  Its skirt goes 6 mm down round the roof AND the tank rim: light has to turn three corners.  The two bumps at the ends
-    house the tank hooks (they cannot be opened with the hood on); the bulge on the drive side is the way out for the servo cable (down, behind the skirt)."""
+    """one cover over the whole roof.  Its skirt goes 6 mm down round the roof AND the tank rim: light has to turn three corners.  The bulge on the drive side
+    is the way out for the servo cable (down, behind the skirt).  (The two bumps at the ends went with the tank hooks on 12-28: the roof is held by magnets.)"""
     fx = lambda sg: [(sg * 32.9, 13.4), (sg * 35.2, 13.4), (sg * 35.2, 13.5), (sg * 33.0, 15.7), (sg * 32.9, 15.7)]
     fy = lambda y0, sg, d: [(y0 - sg * 0.1, 13.4), (y0 + sg * d, 13.4), (y0 + sg * d, 13.5), (y0, 13.5 + d), (y0 - sg * 0.1, 13.5 + d)]      # 45 deg flare: prints upside down without support
     I = [bx(-33, 33, -130, -11, 12, HOOD_TOP), bx(-35.2, 35.2, -132.2, -8.8, 6, 13.5), prism_xz(fx(1), -132.2, -8.8), prism_xz(fx(-1), -132.2, -8.8),
          prism_yz(fy(-130.0, -1, 2.2), -35.2, 35.2), prism_yz(fy(-11.0, 1, 2.2), -35.2, 35.2),
-         bx(-10.5, 10.5, -139.4, -130, 6, 13.5), prism_yz(fy(-130.0, -1, 9.4), -10.5, 10.5), bx(-10.5, 10.5, -11, -1.6, 6, 13.5), prism_yz(fy(-11.0, 1, 9.4), -10.5, 10.5),
          bx(33, 37.4, -120.5, -111.5, 6, 13.5), prism_xz([(32.9, 13.4), (37.4, 13.4), (37.4, 13.5), (33.0, 17.9), (32.9, 17.9)], -120.5, -111.5),
          bx(-RIM, RIM, -130, -11, HOOD_TOP - 2.0, HOOD_TOP)]                                              # brim along the top (lies on the bed when printed): closes the slits to the two slabs from above
     I += [bx(min(sx * 32.9, sx * RIM), max(sx * 32.9, sx * RIM), y0, y0 + 2.0, 13.5, HOOD_TOP - 1.9) for sx in (-1, 1) for y0 in (-130.0, -13.0)]     # .. and four ribs close them at the ends, from the skirt upward
     cuts = [bx(-31, 31, -128, -13, 11, HOOD_TOP - 2.0), bx(-33.2, 33.2, -130.2, -10.8, 5, 12.0),                    # room for the roof; the shoulder between the two sits on the roof's edge
-            bx(-8.5, 8.5, -137.4, -130, 5, 12.0), bx(-8.5, 8.5, -11, -3.6, 5, 12.0),                      # the hooks
             bx(30.5, 33.3, -119, -114, 11.9, 14.5), bx(33.0, 35.4, -119.5, -112.5, 5, 14.5),              # cable: through the wall, then down behind the skirt
             bx(30.95, 31.4, -76, -64, 14.1, 15.1), bx(-31.4, -30.95, -76, -64, 14.1, 15.1)]
     # 12-27, the user: "现在小暗盒的盖子取下有点麻烦" (between the two slabs there is nothing to take hold of).  A sunk grip in the top: two finger pockets
@@ -318,22 +321,22 @@ SVY0, SVY1 = RY - 5.95, RY + 17.35             # the reel servo's body along the
 XI = BOX_OUT - BW                                                # inner face of the outer wall
 # the user, 12-27 evening: "显示屏搬到上面", and the three buttons with it -> all on the TOP face; the big outer face is plain again
 ZI = HOOD_TOP - BW                                               # inner face of the top wall
-SCR = dict(y0=-124.0, y1=-66.0, x0=42.3, x1=77.3, wy=(-115.9, -74.1), wx=(44.0, 75.6))      # 2 inch SPI screen (Waveshare 2inch LCD Module): board 58 x 35, picture 40.8 x 30.6
-BTN = [(59.8, y) for y in (-54.0, -38.0, -22.0)]                 # (x, y) of three 12 mm flat push buttons beside the screen (the same kind as on the retriever)
-HOSE_X, HOSE_Z = 73.5, [-32.0 + 11.0 * i for i in range(6)]      # six hose connectors in a row on the end face y = -130, in a pocket 20 deep
-REC = dict(x0=67.0, x1=XI, y1=-110.0, z0=HOSE_Z[0] - 6.5, z1=HOSE_Z[-1] + 6.5)      # that pocket: its outer side is the box's own outer wall
-PUMP = dict(y0=-118.0, y1=-42.0, z=-81.0, x=60.0)                # 12 V gear pump that runs both ways (as in OpenAutoLab), lying under the reel servo
+SCR = dict(y0=-124.0, y1=-66.0, x0=49.0, x1=84.0, wy=(-115.9, -74.1), wx=(50.7, 82.3))      # 2 inch SPI screen (Waveshare 2inch LCD Module): board 58 x 35, picture 40.8 x 30.6
+BTN = [(66.5, y) for y in (-54.0, -38.0, -22.0)]                 # (x, y) of three 12 mm flat push buttons beside the screen (the same kind as on the retriever)
+HOSE_X, HOSE_Z = XI - 6.0, [-32.0 + 11.0 * i for i in range(6)]      # six hose connectors in a row on the end face y = -130, in a pocket 20 deep
+REC = dict(x0=XI - 12.5, x1=XI, y1=-110.0, z0=HOSE_Z[0] - 6.5, z1=HOSE_Z[-1] + 6.5)      # that pocket: its outer side is the box's own outer wall
+PUMP = dict(y0=-118.0, y1=-42.0, z=-81.0, x=67.0)                # 12 V gear pump that runs both ways (as in OpenAutoLab), lying under the reel servo
 # Hose selector, 12-27 night (the user: "下一步继续").  Behind each connector a short silicone hose 5 x 7 runs to a common header.  A lever squeezes each hose
 # flat against the frame; one camshaft on one more SCS0009 holds all six levers down and has, for each, a dip at its own angle: there that lever is let go and
 # the hose opens by its own spring.  Nothing but hose touches the liquid.  My own mechanism, UNTESTED: print the block alone and try it with water first.
-VC = dict(x=53.6, y=-80.0, r=10.5, dip=3.4, rest=0.9)            # camshaft: axis, radius that holds a lever down, depth of its dip, depth of the notch all six share (storage)
+BEDX = XI - 2.5                                                   # face the hoses are squeezed against (the frame's back, which lies on the outer wall)
+VC = dict(x=BEDX - 23.4, y=-80.0, r=10.5, dip=3.4, rest=0.9)            # camshaft: axis, radius that holds a lever down, depth of its dip, depth of the notch all six share (storage)
 VA = [21.5 + 43.0 * i for i in range(6)]; VREST = 272.0          # shaft angle at which hose i is open (in between all are shut: 0, 43, 86 ..); angle of the storage notch
-VP = (65.7, -62.5)                                               # pin the six levers turn on
-BEDX = 77.0                                                      # face the hoses are squeezed against (the frame's back)
+VP = (BEDX - 11.3, -62.5)                                               # pin the six levers turn on
 VZ0, VZ1 = HOSE_Z[0] - 4.5, HOSE_Z[-1] + 7.0                     # inner faces of the frame's bottom and top plate
 BRD = [(-54.0, 33.0), (-18.0, 33.0), (-18.0, -23.0)]             # posts of the 4 x 6 cm board (its fourth corner would stand on the header: left free)
 VB = VZ1 + 5.3; VSZ = VB + 6.85                                  # selector servo (shaft down): top of its output boss; under face of its ears = top of the servo plate
-HDR = dict(x0=69.5, x1=79.4, ya=-62.0, yb=-54.0, yc=-50.0, z0=VZ0 + 0.4, z1=VZ1 - 0.4, zo=-4.5)      # header: part A (six barbs) ya..yb, part B (lid with the outlet barb) yb..yc
+HDR = dict(x0=BEDX - 7.5, x1=XI - 0.1, ya=-62.0, yb=-54.0, yc=-50.0, z0=VZ0 + 0.4, z1=VZ1 - 0.4, zo=-4.5)      # header: part A (six barbs) ya..yb, part B (lid with the outlet barb) yb..yc
 def dbox():
     """drive box, the tray: outer shell printed on its plain outer face, open toward the tank.  The reel servo slides into a square tube (the tube takes the
     twist; its front end is the stop for the two ears, 0.7 behind them), four corner posts carry the plate."""
@@ -342,11 +345,11 @@ def dbox():
          C(bx(RS["top"] + 9.15, xi + 0.1, SVY0 - FIT - 2.5, SVY1 + FIT + 2.5, RZ - 6.05 - FIT - 2.5, RZ + 6.05 + FIT + 2.5),
            bx(RS["top"] + 8.0, xi, SVY0 - FIT, SVY1 + FIT, RZ - 6.05 - FIT, RZ + 6.05 + FIT)),             # the tube round the back half of the servo
          bx(REC["x0"] - 2.0, xi + 0.1, -130, REC["y1"] + 2.0, REC["z0"] - 2.0, REC["z1"] + 2.0),            # pocket for the hose connectors (its walls)
-         bx(76.0, xi + 0.1, -100.8, -99.3, VZ0 - 3.8, VZ0 - 0.5), bx(76.0, xi + 0.1, -100.8, -99.3, VZ1, VZ1 + 4.0), bx(76.0, xi + 0.1, -97.0, -70.0, VZ0 - 3.8, VZ0 - 2.3), bx(76.0, xi + 0.1, -97.0, -80.0, VSZ + 0.3, VSZ + 1.8),      # low ribs the selector's frame sits between
+         bx(BEDX - 1.0, xi + 0.1, -100.8, -99.3, VZ0 - 3.8, VZ0 - 0.5), bx(BEDX - 1.0, xi + 0.1, -100.8, -99.3, VZ1, VZ1 + 4.0), bx(BEDX - 1.0, xi + 0.1, -97.0, -70.0, VZ0 - 3.8, VZ0 - 2.3), bx(BEDX - 1.0, xi + 0.1, -97.0, -80.0, VSZ + 0.3, VSZ + 1.8),      # low ribs the selector's frame sits between
          cylx(3.5, 7.1, (xi - 3.45, -46.0, 24.0)),                                                          # boss for the one screw of the header
-         *[prism_xz([(xi + 0.1, BOX_Z0 + BW - 0.1), (47.0, BOX_Z0 + BW - 0.1)] + [(x, PUMP["z"] - math.sqrt(max(0.0, 18.3 ** 2 - (x - PUMP["x"]) ** 2))) for x in (47.0, 49.0, 51.0, 53.0, 55.0, 57.5, 60.0, 62.5, 65.0, 67.0, 69.0, 71.0, 73.0, 74.5, 76.0)]
+         *[prism_xz([(xi + 0.1, BOX_Z0 + BW - 0.1), (PUMP["x"] - 13.0, BOX_Z0 + BW - 0.1)] + [(PUMP["x"] + d, PUMP["z"] - math.sqrt(max(0.0, 18.3 ** 2 - d ** 2))) for d in (-13.0, -11.0, -9.0, -7.0, -5.0, -2.5, 0.0, 2.5, 5.0, 7.0, 9.0, 11.0, 13.0, 14.5, 16.0)]
                     + [(xi + 0.1, PUMP["z"] - 9.0)], y0, y0 + 3.0) for y0 in (-112.0, -72.0)],                    # two saddles under the pump's motor (drawn for a 36 mm motor: measure the real pump first)
-         *[C(bx(57.0, 63.0, y0, y0 + 8.0, BOX_Z0 + BW - 0.1, -99.25), bx(56.9, 63.1, y0 + 1.7, y0 + 6.3, BOX_Z0 + BW + 0.05, -100.45)) for y0 in (-104.0, -84.0)],      # two loops on the bottom wall for the cable ties that hold it down
+         *[C(bx(PUMP["x"] - 3.0, PUMP["x"] + 3.0, y0, y0 + 8.0, BOX_Z0 + BW - 0.1, -99.25), bx(PUMP["x"] - 3.1, PUMP["x"] + 3.1, y0 + 1.7, y0 + 6.3, BOX_Z0 + BW + 0.05, -100.45)) for y0 in (-104.0, -84.0)],      # two loops on the bottom wall for the cable ties that hold it down
          *[cylx(3.0, xi + 0.1 - 43.6, ((xi + 0.1 + 43.6) / 2, y, z)) for y, z in BRD],                      # three posts for the board
          bx(BOX_X + PL_T + 0.2, xi + 0.1, BTN[0][1] - 9.0, -11 - BW + 0.1, ZI - 2.2, ZI + 0.1),              # top wall 4.2 thick over the buttons: their heads sit flush
          bx(BOX_X + PL_T + 0.2, xi + 0.1, SCR["y0"] - 1.8, SCR["y0"] - 0.3, ZI - 5.0, ZI + 0.1), bx(BOX_X + PL_T + 0.2, xi + 0.1, SCR["y1"] + 0.3, SCR["y1"] + 1.8, ZI - 5.0, ZI + 0.1),
@@ -358,7 +361,7 @@ def dbox():
              *[cyly(3.6, 6, (HOSE_X, REC["y1"] + 1.0, z)) for z in HOSE_Z],                                 # six holes in its back wall for the bought hose couplers
              bx(SCR["wx"][0], SCR["wx"][1], SCR["wy"][0], SCR["wy"][1], ZI - 0.1, HOOD_TOP + 1),               # window of the screen, in the top wall
              *[cylz(6.1, 8, (x, y, HOOD_TOP - 2)) for x, y in BTN], *[cylz(7.5, 2.2, (x, y, HOOD_TOP - 1.0)) for x, y in BTN],      # buttons: 12 mm hole, head sunk 2 mm
-             cyly(4.1, 6, (62.0, -12.0, -74.0)), cyly(3.2, 6, (62.0, -12.0, -86.0)),                        # far end wall, low: 12 V supply socket, socket of the temperature probe
+             cyly(4.1, 6, (67.0, -12.0, -74.0)), cyly(3.2, 6, (67.0, -12.0, -86.0)),                        # far end wall, low: 12 V supply socket, socket of the temperature probe
              bx(BOX_X - 1, BOX_X + 22.0, PORT_Y - 6.5, PORT_Y + 6.5, BOX_Z0 - 1, BOX_Z0 + BW + 1),          # opening in the bottom wall under the port spigot and its hose (they lie lower than the wall's inner face)
              bx(BOX_X - 1, BOX_X + 1.6, -122, -110, HOOD_TOP - BW - 1, HOOD_TOP + 1)]                      # the groove for the hood's bulge runs out through the top wall
     return C(U(*I), *cuts)
@@ -387,14 +390,14 @@ def pump():      # ZC-A210-type gear pump: motor 36 x 57, head with two 8.5 mm h
     y0, y1, z, x = PUMP["y0"], PUMP["y1"], PUMP["z"], PUMP["x"]
     return U(cyly(18.0, 57.0, (x, y0 + 28.5, z)), bx(x - 18, x + 18, y0 + 57, y1, z - 18, z + 18), cylz(4.25, 12, (x - 9, y1 - 4, z + 24)), cylz(4.25, 12, (x + 9, y1 - 4, z + 24)))
 def screen(): return U(bx(SCR["x0"], SCR["x1"], SCR["y0"], SCR["y1"], ZI - 4.9, ZI - 3.3), bx(SCR["wx"][0] - 1.5, SCR["wx"][1] + 1.5, SCR["wy"][0] - 2, SCR["wy"][1] + 6, ZI - 3.3, ZI - 0.05),
-                       bx(50.0, 70.0, SCR["y0"] + 1.0, SCR["y0"] + 7.0, ZI - 9.5, ZI - 4.9))                # board, the glass on it, the plug on its back
+                       bx(SCR["x0"] + 7.5, SCR["x0"] + 27.5, SCR["y0"] + 1.0, SCR["y0"] + 7.0, ZI - 9.5, ZI - 4.9))                # board, the glass on it, the plug on its back
 def glass(): return bx(SCR["wx"][0] + 0.2, SCR["wx"][1] - 0.2, SCR["wy"][0] + 0.2, SCR["wy"][1] - 0.2, ZI - 0.05, HOOD_TOP - 0.3)
 def buttons(): return U(*[U(cylz(7.0, 2.0, (x, y, HOOD_TOP - 1.0)), cylz(5.9, 20.0, (x, y, HOOD_TOP - 12.0))) for x, y in BTN])
 def board(): return U(bx(42.0, 43.6, -56.0, -16.0, -25.0, 35.0), bx(43.6, 52.0, -50.0, -28.0, 6.0, 24.0), bx(43.6, 50.0, -50.0, -24.0, -19.0, 1.0))      # 4 x 6 cm perfboard with the controller and the drivers
 def couplers(): return U(*[U(cyly(3.5, 36.0, (HOSE_X, REC["y1"] - 2.0, z)), cyly(5.2, 3.0, (HOSE_X, REC["y1"] + 3.5, z))) for z in HOSE_Z])      # bought straight hose couplers 6 mm, collar behind the pocket wall
-def hoses(): return U(*[C(cyly(3.5, 23.9, (HOSE_X, -82.05, z)), cyly(2.5, 26, (HOSE_X, -82, z)), bx(68.0, BEDX - 0.68, -81.4, -78.6, z - 5, z + 5)) for z in HOSE_Z])      # six pieces of silicone hose 5 x 7 (drawn round, from the coupler to the header's barb)
-def sockets(): return U(cyly(4.0, 14.0, (62.0, -18.0, -74.0)), cyly(3.1, 12.0, (62.0, -17.0, -86.0)))
-def sensor(): return bx(64.65, 79.35, -34.0, -22.4, -45.0, -10.6)                                      # XKC-Y26A: clips on the hose between header and pump, tells liquid from air through the hose wall (34.4 x 14.7 x 11.6)
+def hoses(): return U(*[C(cyly(3.5, 23.9, (HOSE_X, -82.05, z)), cyly(2.5, 26, (HOSE_X, -82, z)), bx(BEDX - 9.0, BEDX - 0.68, -81.4, -78.6, z - 5, z + 5)) for z in HOSE_Z])      # six pieces of silicone hose 5 x 7 (drawn round, from the coupler to the header's barb)
+def sockets(): return U(cyly(4.0, 14.0, (67.0, -18.0, -74.0)), cyly(3.1, 12.0, (67.0, -17.0, -86.0)))
+def sensor(): return bx(XI - 14.85, XI - 0.15, -34.0, -22.4, -45.0, -10.6)                                      # XKC-Y26A: clips on the hose between header and pump, tells liquid from air through the hose wall (34.4 x 14.7 x 11.6)
 def sleeve(): return C(cylx(4.5, 4.7, (BOX_X - 2.7, PORT_Y, PORT_Z)), cylx(3.0, 6, (BOX_X - 2.7, PORT_Y, PORT_Z)))
 def servo_sel(): return SERVO + f" | rot(0, 0, -90) | rot(-90, 0, 0) | rot(0, -90, 0) | move{P(VC['x'], VC['y'], VB + 14.5)}"      # shaft pointing down into the camshaft's top
 
@@ -421,18 +424,20 @@ def vlever(z):
     squeezes the hose.  Together they give about 4 N per mm: with the nose set 1.1 past a shut hose that is about 4 N on the hose."""
     px, py = VP; fx = VC["x"] + VC["r"]
     hub = [(px + 3.3 * cos(rad(k)), py + 3.3 * sin(rad(k))) for k in range(-36, 217, 12)]
-    pts = [(fx + 0.6, -83.0), (66.6, -83.0), (66.6, -67.5), (67.6, -67.5), (67.6, -81.2), (69.2, -81.2), (75.1, -81.2), (BEDX - 0.7, -80.0), (75.1, -78.8), (69.2, -78.8), (69.2, -64.5)] + hub + \
+    B = BEDX
+    pts = [(fx + 0.6, -83.0), (B - 10.4, -83.0), (B - 10.4, -67.5), (B - 9.4, -67.5), (B - 9.4, -81.2), (B - 7.8, -81.2), (B - 1.9, -81.2), (B - 0.7, -80.0), (B - 1.9, -78.8), (B - 7.8, -78.8), (B - 7.8, -64.5)] + hub + \
           [(fx + 0.6, -66.2), (fx + 0.6, -78.0), (fx, -79.4), (fx, -80.6), (fx + 0.6, -82.0)]
     return C(U(f"extrude2d({poly(pts)}, {z - 4.0:.3f}, {z + 4.0:.3f})", cylz(3.3, 10.8, (px, py, z + 1.4))), cylz(1.7, 12, (px, py, z + 1.4)))
 def vlevers(): return U(*[vlever(z) for z in HOSE_Z])
 def vframe():
     """frame, printed lying on its back.  Three plates stand on the back: bottom and top carry the camshaft and the levers' pin, the third one the servo"""
-    x0, x1, y0, y1, cx, cy = 40.6, BEDX + 0.1, -99.0, -59.5, VC["x"], VC["y"]
-    I = [bx(BEDX, 79.3, -92.0, -63.0, VZ0 - 2.0, VZ1 + 2.5), bx(BEDX, 79.3, y0, -78.0, VZ1 + 2.4, VSZ),               # (between the plates the back starts behind the couplers' ends: the hoses pushed over them need the room)
-         bx(BEDX, 79.3, y0, -91.9, VZ0 - 2.0, VZ0), bx(BEDX, 79.3, y0, -91.9, VZ1, VZ1 + 2.5),
-         bx(BEDX, 79.3, -63.1, y1, VZ0 - 2.0, VZ0), bx(BEDX, 79.3, -63.1, y1, VZ1, VZ1 + 2.5),                 # (the back goes on under the two plates only: the header stands between them)
+    x0, x1, y0, y1, cx, cy = BEDX - 36.4, BEDX + 0.1, -99.0, -59.5, VC["x"], VC["y"]; xb = BEDX + 2.3; xt = BOX_X + PL_T + 0.5
+    I = [bx(BEDX, xb, -92.0, -63.0, VZ0 - 2.0, VZ1 + 2.5), bx(BEDX, xb, y0, -78.0, VZ1 + 2.4, VSZ),               # (between the plates the back starts behind the couplers' ends: the hoses pushed over them need the room)
+         bx(BEDX, xb, y0, -91.9, VZ0 - 2.0, VZ0), bx(BEDX, xb, y0, -91.9, VZ1, VZ1 + 2.5),
+         bx(BEDX, xb, -63.1, y1, VZ0 - 2.0, VZ0), bx(BEDX, xb, -63.1, y1, VZ1, VZ1 + 2.5),                 # (the back goes on under the two plates only: the header stands between them)
          bx(x0, x1, y0, y1, VZ0 - 2.0, VZ0), bx(x0, x1, y0, y1, VZ1, VZ1 + 2.5),
-         f"extrude2d({poly([(x0, y0), (x1, y0), (x1, -78.0), (62.5, -63.4), (62.5, -57.0), (x0, -57.0)])}, {VSZ - 2.5:.3f}, {VSZ:.3f})"]
+         bx(xt, x0 + 0.1, y0, y0 + 10.0, VZ0 - 2.0, VZ0), bx(xt, x0 + 0.1, y0, y0 + 10.0, VZ1, VZ1 + 2.5),      # two tongues reach the box's inner plate: with the plate on, the frame cannot leave its ribs
+         f"extrude2d({poly([(x0, y0), (x1, y0), (x1, -78.0), (BEDX - 14.5, -63.4), (BEDX - 14.5, -57.0), (x0, -57.0)])}, {VSZ - 2.5:.3f}, {VSZ:.3f})"]
     cuts = [cylz(3.2, 3.0, (cx, cy, VZ0 - 1.0)), cylz(VC["r"] + 0.2, 3.5, (cx, cy, VZ1 + 1.25)),
             cylz(1.6, 3.0, (VP[0], VP[1], VZ0 - 1.0)), cylz(1.6, 3.5, (VP[0], VP[1], VZ1 + 1.25)),
             bx(cx - 6.25, cx + 6.25, cy - 6.15, cy + 17.55, VSZ - 3.0, VSZ + 0.5),
@@ -508,6 +513,7 @@ def magnets():
     mg = [(cylx(4.0, 1.96, (BOX_X - 1.02, y, z)), "steel") for y, z in DOCK] + [(cylx(4.0, 1.96, (BOX_X + 1.5, y, z)), "steel") for y, z in DOCK]
     return mg + [(REEL(cyly(MAG["d"] / 2, MAG["t"], mag_at(yy, k=k))), "steel") for k in range(MAG["n"]) for yy in (-27.4, -33.7)]
 
+def roof_magnets(): return [(cylz(4.0, 2.0, (x, y, 7.5)), "steel") for x, y in MAGT] + [(cylz(4.0, 2.0, (x, y, 10.1)), "steel") for x, y in MAGO]
 def side_magnets(): return [(cylx(4.0, 1.96, (DOCK_X + 1.02, y, z)), "steel") for y, z in SIDE_MAG]
 
 def read_stl(path):
@@ -539,11 +545,11 @@ def export(only=None):
     if only: return parts
     for name, expr, col in BOUGHT: G["buy_" + name] = K.export_group("buy_" + name, [(expr, col)])
     mg = magnets()                                                                                        # lock magnets on the tank, on the drive box; coupling magnets inside, outside
-    for key, part in (("buy_mag_tub", mg[:2]), ("buy_mag_box", mg[2:4]), ("buy_mag_in", mg[4::2]), ("buy_mag_out", mg[5::2]), ("buy_mag_side", side_magnets())): G[key] = K.export_group(key, part)
+    for key, part in (("buy_mag_tub", mg[:2]), ("buy_mag_box", mg[2:4]), ("buy_mag_in", mg[4::2]), ("buy_mag_out", mg[5::2]), ("buy_mag_side", side_magnets()), ("buy_mag_roof", roof_magnets())): G[key] = K.export_group(key, part)
     json.dump(parts, open(os.path.join(OUT, "parts.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     meta = dict(parts=parts, RY=RY, RZ=RZ, KN_STROKE=KN_STROKE, KN_CUT=KN_CUT, PIN_UP=PIN_LIFT, plastic_cm3=round(sum(p["cm3"] * p["n"] for p in parts), 1),
                 YS=YS, CY=CY, CZ=CZ, XD=XD, KS=KS, KN_R=KN_R, KN_A=KN_A, PIN_XY=PIN_XY, PIN_TOP=PIN_TOP, RHO=RHO, R_OUT=LB.R_OUT, R0=LB.R0, PITCH=PITCH, FILM_CAP=round(FILM_CAP, 1), GAP=GAP,
-                CAS=CAS, PORT_Y=PORT_Y, SIZE=[BOX_OUT + 36.5, 139.4 - 1.6, 104 + HOOD_TOP], HOOD_TOP=HOOD_TOP, DOCK_X=DOCK_X, SIDE_MAG=SIDE_MAG, BOX_X=BOX_X, BOX_OUT=BOX_OUT)
+                CAS=CAS, PORT_Y=PORT_Y, SIZE=[BOX_OUT + 36.5, 123.4, 104 + HOOD_TOP], HOOD_TOP=HOOD_TOP, DOCK_X=DOCK_X, SIDE_MAG=SIDE_MAG, BOX_X=BOX_X, BOX_OUT=BOX_OUT)
     json.dump(dict(meta=meta, groups=G), open(os.path.join(WEB, "print.json"), "w"))
     print("print.json", round(os.path.getsize(os.path.join(WEB, "print.json")) / 1e6, 2), "MB;  plastic", meta["plastic_cm3"], "cm3")
     return parts
@@ -553,7 +559,7 @@ EXPECT = {tuple(sorted(k)) for k in [
     ("01_tub", "02_top"), ("02_top", "05_hood"), ("02_top", "03_cap"), ("02_top", "04_slit_block"), ("14_drive_box", "15_drive_lid"),      # seats
     ("01_tub", "14_drive_box"), ("01_tub", "15_drive_lid"), ("01_tub", "mag_dock"), ("15_drive_lid", "mag_dock"), ("01_tub", "mag_side"), ("01_tub", "sleeve"), ("17_port_spigot", "sleeve"), ("15_drive_lid", "17_port_spigot"), ("14_drive_box", "couplers"), ("14_drive_box", "buttons"),
     ("14_drive_box", "sockets"), ("14_drive_box", "screen"), ("14_drive_box", "glass"), ("screen", "glass"), ("couplers", "hoses"), ("20_valve_lever", "hoses"), ("18_valve_frame", "hoses"), ("21_header_a", "hoses"), ("19_valve_cam", "20_valve_lever"), ("18_valve_frame", "23_valve_pin"),
-    ("21_header_a", "22_header_b"), ("14_drive_box", "21_header_a"), ("14_drive_box", "22_header_b"), ("18_valve_frame", "servo_sel"), ("14_drive_box", "sensor"), ("14_drive_box", "board"),                           # drive box on the tank wall
+    ("21_header_a", "22_header_b"), ("14_drive_box", "21_header_a"), ("14_drive_box", "22_header_b"), ("18_valve_frame", "servo_sel"), ("14_drive_box", "sensor"), ("14_drive_box", "board"), ("01_tub", "mag_roof"), ("02_top", "mag_roof"),                           # drive box on the tank wall
     ("01_tub", "12_rotor_in"), ("01_tub", "reel"), ("01_tub", "wall_washer"), ("13_rotor_out", "wall_washer"),                               # the two thrust faces of the coupling
     ("12_rotor_in", "mag_in"), ("13_rotor_out", "mag_out"), ("07_hub_front", "12_rotor_in"), ("07_hub_front", "08_hub_back"),
     ("07_hub_front", "10_flange_front"), ("08_hub_back", "11_flange_back"), ("10_flange_front", "ball_front"), ("11_flange_back", "ball_back"),
@@ -564,6 +570,7 @@ KNIFE = ("06_knife_carrier", "blade", "16_crank_knife", "horn_knife"); PINP = ("
 REELP = ("07_hub_front", "08_hub_back", "09_dowel", "10_flange_front", "11_flange_back", "12_rotor_in", "ball_front", "ball_back")
 def solids():
     S = {n: e for n, _, e, *_ in PARTS}; S.update({n: e for n, e, _ in BOUGHT})
+    S["mag_roof"] = U(*[e for e, _ in roof_magnets()])
     S["mag_side"] = U(*[e for e, _ in side_magnets()]); S["mag_dock"] = U(*[e for e, _ in magnets()[:4]]); S["mag_in"] = U(*[e for e, _ in magnets()[4::2]]); S["mag_out"] = U(*[e for e, _ in magnets()[5::2]])
     return S
 def knife_at(dy):
