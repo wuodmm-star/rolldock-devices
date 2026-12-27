@@ -16,13 +16,14 @@ long hub on a slotted boss on servo C, flat end pushed by a printed hairpin spri
 Servos = Feetech SCS0009 by the maker's specification sheet (2020-11-23): ear screws, cross horn (about 21 across), lead out of the end
 next to the shaft, each one comes with a small 3-socket board and a 3-wire link cable.
 Frame: x = cassette axis (long hub at +x), cassette axis = origin, mouth toward -y, z up; the body lies behind the mouth (-y).
-  python scripts/h_print.py           -> print/h2/*.stl, parts.json, web/print.json
-  python scripts/h_print.py check     -> clearance check (home position + tongues pushed in)"""
+  python scripts/h_print.py           -> print/h2/*.stl, parts.json, web/print.json (+ stow.json for the dark box's page)
+  python scripts/h_print.py check     -> clearance check (home position + tongues pushed in)
+  python scripts/h_print.py stow      -> the machine put away on top of the dark box: clearance check + how easily the stack falls"""
 import os, sys, math, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, "D:/RollDock_V3/variants/C_darkbox/scripts")
 import machine_v3 as M3
 from labkit import Kit, P, bx, box, cylx, cyly, cylz
-from c_print import read_stl, mesh_report, U, C, poly, prism_yz, arc, HORN, FIT, SERVO, overlap
+from c_print import read_stl, mesh_report, U, C, poly, prism_yz, arc, HORN, FIT, SERVO, overlap, DOCK_X, SIDE_MAG, HOOD_TOP
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "print", "h2"); os.makedirs(OUT, exist_ok=True)
@@ -30,7 +31,8 @@ WEB = os.path.join(ROOT, "web")
 K = Kit(OUT, M3.C)
 rad = math.radians
 
-X_L, X_R, Y_B, Y_F, Z0 = -46.0, 61.5, -157.0, 15.5, -19.5       # outside of the tray
+X_L, X_R, Y_B, Y_F, Z0 = -51.75, 67.25, -157.0, 15.5, -19.5     # outside of the tray.  119 wide since 12-27 (107.5 before): as wide as the dark box's tank is long, see "put away" below
+XS_L = -43.5                                   # inner face of the left arm's wall: the spring's fixed leg lies against it (where the outer wall was before the shell was widened)
 W = 2.5
 ZL = -12.55                                    # ledge the cassette lip lies on (outer lip face = 12.45..12.65 from the axis by ISO 1007)
 ZC0 = ZL + 0.72; ZC1 = ZC0 + 0.95              # floor and roof of the tongue channel: its middle is 1.2 above the ledge = where the two velvets meet
@@ -63,12 +65,27 @@ ZSEN = (ZC0 + ZC1) / 2                         # slot sensor: its 5 mm gap strad
 DX0, DX1, DY0 = X_L + W + FIT, X_R - W - FIT, Y_B + W + FIT
 POSTS = [(-36.0, -147.0), (51.0, -147.0), (2.0, -34.0)]          # lid screws
 DSCREW = [(-38.0, -125.0), (-38.0, -28.0), (52.0, -125.0), (27.0, -30.0)]      # deck screws
-BTN, LED = (2.0, -50.0), (-12.0, -50.0)
+BTN, LED = (2.0, -60.0), (-12.0, -60.0)       # 12-27: 10 further back (was -50): put away with the back end down, the button must stand below the dark box hood's skirt
 ZT = 25.5
 BRD = dict(x0=-25.0, x1=35.0, y0=-154.4, y1=-114.4, z0=-2.0)     # stock 4 x 6 cm perfboard (40 x 60 x 1.6, 14 x 20 holes, 2 mm corner holes about 35.2 x 55.2 apart)
 X_USB = BRD["x0"] + 5.87 + 2.54 * 9                              # the ESP32-C3 SuperMini sits on hole columns 7 and 13: its USB-C socket is the power inlet
 STUD = [(BRD["x0"] + 2.4, BRD["y1"] - 2.4), (BRD["x1"] - 2.4, BRD["y0"] + 2.4), (BRD["x0"] + 2.4, BRD["y0"] + 2.4), (BRD["x1"] - 2.4, BRD["y1"] - 2.4)]   # screw, slotted screw, rest, rest
 CROSS = 25.0                                   # length of the slots for the cross horn (the stock horn is about 21 across)
+# Put away (12-27).  The user: the two small machines together must make ONE BLOCK ("要么在侧边，要么缩小当盖子，要么放大暗盒"); lying across
+# the dark box's hood this one looked wrong.  Chosen: at the side.  The machine stands on its front end against the dark box's plain long side,
+# top face toward the tank.  It is 172.5 long = the dark box's height (the hood was made 10 higher for this) and its shell is 119 wide = the
+# tank's length (the works inside are where they were).  The open room in front of the lid, over the cassette bay, then is a low tunnel along
+# the tank wall: the hose nipple stands in it.  Two magnets 8 x 2 under the lid's top hold it to two pads on the tank wall (c_print.SIDE_MAG).
+# Nothing is joined for working: each machine is used on its own.
+XM = (X_L + X_R) / 2
+# 12-27 night, the user: "取片器的上下颠倒" -> put away it now stands on its BACK end (the full flat end), the open cassette bay is up
+MAG_Y = -71.5; MAG_X = [XM - 52.25, XM + 52.25]                  # the two magnets under the lid's top (85.5 from the back end = the height of the tank's two pads)
+DOCK = (DOCK_X - 25.5, -70.5 - XM, -104.0 - Y_B)                 # machine frame -> dark box frame: (x, y, z) -> (z + DOCK[0], x + DOCK[1], y + DOCK[2]); 25.5 = top of the lid (ZT)
+def dock_move(): return f" | rot(90, 0, 0) | rot(0, 0, 90) | move{P(*DOCK)}"
+assert abs((Y_F - Y_B) - (104.0 + HOOD_TOP)) < 1e-6 and abs((X_R - X_L) - 119.0) < 1e-6                     # as tall as the dark box, as wide as its tank is long
+assert sorted((round(x + DOCK[1], 3), round(MAG_Y + DOCK[2], 3)) for x in MAG_X) == sorted((round(y, 3), round(z, 3)) for y, z in SIDE_MAG)
+STOW_JSON = "D:/RollDock_V3/variants/C_darkbox/web/c/stow.json"  # what the dark box's page draws at its side (written by export())
+STOW_SHOW = ["01_tray", "02_deck", "03_lid", "08_fork", "09_pad_spring", "buy_servo_c", "buy_horn_c", "buy_button"]     # the parts one can see from outside
 
 def prism_xy(pts, z0, z1): return f"extrude2d({poly(pts)}, {z0:.3f}, {z1:.3f})"
 def mvd(e, dy): return e + (f" | move{P(0, dy, 0)}" if dy else "")
@@ -116,7 +133,7 @@ REST = [(-21.0, -17.0), (10.0, 14.0)]          # under the two ends of the casse
 def tray():
     I = [bx(X_L, X_R, Y_B, Y_F, Z0, ZC1),                                                                  # slab up to the level the deck lies on
          bx(X_L, X_L + W, Y_B, NOZ, ZC1 - 0.1, ZD1), bx(X_R - W, X_R, Y_B, NOZ, ZC1 - 0.1, ZD1), bx(X_L, X_R, Y_B, Y_B + W, ZC1 - 0.1, ZD1),
-         bx(X_L, BAY_L - 0.5, NOZ, Y_F, ZC1 - 0.1, -5.1), bx(X_L, X_L + W, NOZ - 0.1, Y_F, -5.2, 6.0), bx(X_L, BAY_L - 0.5, Y_F - W, Y_F, -5.2, 6.0),    # left arm: the spring lies on it
+         bx(X_L, BAY_L - 0.5, NOZ, Y_F, ZC1 - 0.1, -5.1), bx(X_L, XS_L, NOZ - 0.1, Y_F, -5.2, 6.0), bx(X_L, BAY_L - 0.5, Y_F - W, Y_F, -5.2, 6.0),    # left arm: the spring lies on it
          bx(31.0, X_R, -24.2, Y_F, ZC1 - 0.1, -6.1),                                                       # right arm: servo C lies on this block
          bx(31.0, 33.4, NOZ, Y_F, -6.2, 6.15), bx(59.3, X_R, NOZ - 0.1, Y_F, -6.2, 6.15), bx(31.0, X_R, 11.0, Y_F, -6.2, 6.15)]
     I += [bx(EARX, EARX + 5.0, y0, y1, -6.2, 6.0) for y0, y1 in ((-22.4, -17.65), (6.25, 11.1))]             # screw blocks behind the two ears of servo C
@@ -158,7 +175,6 @@ def deck():
             bx(-25.2, UB1 + 0.3, YB2 - LB2 - 1.5, YB2 + S2 + 0.5, ZC1 - 1, ZG2),                            # groove of the upper bar
             cylz(NA / 2 + 1.6, ZCEIL - (ZC1 - 1), (XA, YA, (ZCEIL + ZC1 - 1) / 2)),                         # room for pinion A with its horn inside
             cylz(CROSS / 2 + 0.6, ZCEIL - (ZC1 - 1), (XB, YB, (ZCEIL + ZC1 - 1) / 2)),                      # room for pinion B: as wide as its horn disc, open downward (supports come out)
-            bx(DX0 - 1, DX0 + 1.0, YB - 4.2, YB + 4.2, ZC1 - 1, ZCEIL),                                     # ... where it comes within a millimetre of the deck's edge: a clean window instead of a paper-thin wall
             cylz(4.6, 6, (XA, YA, SV - 2)), cylz(4.6, 6, (XB, YB, SV - 2)),
             bx(30.8, DX1 + 1, -24.4, NOZ + 1, ZC1 - 1, 10),                                                 # corner left free for servo C
             bx(13.9, 24.15, -20.6, -14.4, ZC1 - 1, -4.2), bx(24.1, 29.5, -20.6, -14.4, ZC1 - 1, 0),         # slot sensor (upper half) + wire shaft
@@ -166,12 +182,15 @@ def deck():
     cuts += [cylz(0.85, 5.5, (STUD[1][0] - dg[0] / dl * k, STUD[1][1] - dg[1] / dl * k, bz - 2.65)) for k in (-1.2, -0.6, 0.0, 0.6, 1.2)]     # ... screw 2 in a slot that points at screw 1: boards differ by a millimetre
     cuts += [cylz(0.85, 8.2, (x, y, 6.0)) for x, y in POSTS]
     for x, y in DSCREW: cuts += [cylz(1.15, 10, (x, y, -8)), cylz(2.1, 1.6, (x, y, ZD1 - 0.79))]
+    if XB - CROSS / 2 - 0.6 - DX0 < 1.0: cuts.append(bx(DX0 - 1, DX0 + 1.0, YB - 4.2, YB + 4.2, ZC1 - 1, ZCEIL))   # where the room of pinion B comes within a millimetre of the deck's edge: a clean window instead of a paper-thin wall (not with the 119 shell)
     return C(U(*I), *cuts)
 
 def lid():
     I = [C(bx(X_L, X_R, Y_B, -14.0, ZD1, ZT), bx(X_L + 2.0, X_R - 2.0, Y_B + 2.0, -16.5, ZD1 - 1, ZT - 2.0))]
     I += [cylz(4.0, ZT - 2.0 - 10.0 + 0.1, (x, y, (ZT - 2.0 + 10.0 + 0.1) / 2)) for x, y in POSTS]
-    cuts = [bx(-43.8, -21.5, -17, -13, ZD1 - 1, 5.6), bx(-21.5, 31.0, -17, -13, ZD1 - 1, -2.9), bx(31.0, 59.3, -17, -13, ZD1 - 1, 6.6),     # front: doorways for the spring and for servo C
+    I += [cylz(6.0, 1.3, (x, MAG_Y, ZT - 2.0 - 0.6)) for x in MAG_X]                                         # rings under the top for the two holding magnets ..
+    cuts = [cylz(4.1, 2.6, (x, MAG_Y, ZT - 0.6 - 1.3)) for x in MAG_X]                                       # .. their pockets: 0.6 of skin left on the outside, glued in from inside
+    cuts += [bx(-43.8, -21.5, -17, -13, ZD1 - 1, 5.6), bx(-21.5, 31.0, -17, -13, ZD1 - 1, -2.9), bx(31.0, 59.3, -17, -13, ZD1 - 1, 6.6),     # front: doorways for the spring and for servo C
             cylz(6.1, 4, (BTN[0], BTN[1], ZT - 1)), cylz(1.55, 4, (LED[0], LED[1], ZT - 1)),
             bx(X_USB - 7.0, X_USB + 7.0, Y_B - 1, Y_B + 3, 1.3, 9.3)]                                       # the USB-C plug goes through the back wall into the ESP32 board
     for x, y in POSTS: cuts += [cylz(1.2, 6, (x, y, 12.5)), cylz(2.3, ZT - 14.0 + 1, (x, y, (ZT + 1 + 14.0) / 2))]
@@ -218,6 +237,7 @@ def board():
     zt = BRD["z0"] + 1.6; y0 = BRD["y0"]
     return U(bx(BRD["x0"], BRD["x1"], y0, BRD["y1"], BRD["z0"], zt), bx(X_USB - 9, X_USB + 9, y0 + 1.1, y0 + 23.6, zt + 2.5, zt + 4.1), bx(X_USB - 4.5, X_USB + 4.5, y0 + 0.1, y0 + 7.4, zt + 4.1, zt + 7.3))
 def button(): return U(cylz(5.9, 14, (BTN[0], BTN[1], ZT - 2.0 - 7.0 + 2.0)), cylz(7.0, 2.0, (BTN[0], BTN[1], ZT + 1.0)))
+def mag_dock(): return U(*[cylz(4.0, 1.96, (x, MAG_Y, ZT - 0.62 - 0.98)) for x in MAG_X])                    # bought: two magnets 8 x 2
 
 # name: (title, expression in place, rotation that lays it on the bed, number, note)
 PARTS = [
@@ -233,7 +253,7 @@ PARTS = [
 ]
 BOUGHT = [("servo_a", servo_ab(XA, YA), "servo"), ("servo_b", servo_ab(XB, YB), "servo"), ("servo_c", servo_c(), "servo"),
           ("horn_a", horn_ab(XA, YA), "shell"), ("horn_b", horn_ab(XB, YB), "shell"), ("horn_c", horn_c(), "shell"), ("cassette", cassette(), "can"),
-          ("sensor", sensor(), "sensor"), ("board", board(), "pcb"), ("button", button(), "arrow")]
+          ("sensor", sensor(), "sensor"), ("board", board(), "pcb"), ("button", button(), "arrow"), ("mag_dock", mag_dock(), "steel")]
 
 def export():
     parts = []; G = {}
@@ -254,6 +274,10 @@ def export():
                 YBUMP=YBUMP, C_TOP=C_TOP, ZPT=ZPT, SV=SV, LED=LED, BTN=BTN, ZT=ZT, Z0=Z0, SIZE=[X_R - X_L, Y_F - Y_B, ZT - Z0], plastic_cm3=round(sum(p["cm3"] * p["n"] for p in parts), 1))
     json.dump(dict(meta=meta, groups=G), open(os.path.join(WEB, "print.json"), "w"))
     print("print.json", round(os.path.getsize(os.path.join(WEB, "print.json")) / 1e6, 2), "MB;  plastic", meta["plastic_cm3"], "cm3;  size", meta["SIZE"])
+    # the machine as the dark box's page draws it at its side: m = the 4 x 4 matrix (column by column) that takes this machine's frame to the dark box's
+    smeta = dict(m=[0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, DOCK[0], DOCK[1], DOCK[2], 1], size=meta["SIZE"])
+    json.dump(dict(meta=smeta, groups={k: G[k] for k in STOW_SHOW}), open(STOW_JSON, "w"))
+    print("stow.json", round(os.path.getsize(STOW_JSON) / 1e6, 2), "MB")
 
 # pairs that touch on purpose (anything else closer than 0.15 mm is reported as NEW)
 EXPECT = {frozenset(k) for k in [
@@ -262,7 +286,7 @@ EXPECT = {frozenset(k) for k in [
     ("02_deck", "servo_a"), ("02_deck", "servo_b"), ("01_tray", "servo_c"),
     ("06_pinion_low", "horn_a"), ("07_pinion_up", "horn_b"), ("08_fork", "horn_c"),                                      # each horn lies in its slot
     ("01_tray", "09_pad_spring"), ("01_tray", "cassette"), ("01_tray", "sensor"), ("02_deck", "sensor"),
-    ("02_deck", "board"), ("03_lid", "button")]}
+    ("02_deck", "board"), ("03_lid", "button"), ("03_lid", "mag_dock")]}
 SKIP = {frozenset(k) for k in [("04_tongue_low", "06_pinion_low"), ("05_tongue_up", "07_pinion_up"),                     # teeth in mesh
                                ("servo_a", "horn_a"), ("servo_b", "horn_b"), ("servo_c", "horn_c"),                      # the horn sits on the shaft
                                ("08_fork", "cassette"), ("09_pad_spring", "cassette")]}                                  # the fork is inside the (solid) hub dummy; the spring is drawn relaxed
@@ -288,6 +312,78 @@ def check(verbose=False):
             if verbose or not ok: print(f"  {'' if ok else 'NEW '}{R[a]:20s} {R[b]:20s} {st:13s} {'' if md is None else md if isinstance(md, str) else round(md, 2)}")
     print(len(rows), "pairs checked;", bad, "intersecting;", new, "not in the expected list")
 
+# ---------------------------------------------------------------------------------------------------------------- put away on the dark box
+def centroid(group):
+    """volume (mm3) and centre of the closed meshes of one group of a page's print.json (base64 float32 triangle soup)"""
+    import base64, numpy as np
+    vol = 0.0; mom = np.zeros(3)
+    for e in group:
+        t = np.frombuffer(base64.b64decode(e["b64"]), dtype="<f4").astype(np.float64).reshape(-1, 3, 3)
+        v = np.einsum("ij,ij->i", t[:, 0], np.cross(t[:, 1], t[:, 2])) / 6.0
+        if v.sum() < 0: v = -v
+        vol += v.sum(); mom += (v[:, None] * t.sum(1) / 4.0).sum(0)
+    return vol, mom / vol
+# what the bought things weigh, grams per group (servo: maker's sheet 13.5; magnets 7.5 g/cm3; the rest weighed by their size)
+G_DARK = dict(buy_servo_reel=13.5, buy_servo_knife=13.5, buy_blade=1.5, buy_pin_screw=1.4, buy_pin_washer=0.4, buy_ball_front=0.1, buy_ball_back=0.1, buy_wall_washer=0.1,
+              buy_horn_reel=0.6, buy_horn_knife=0.4, buy_mag_tub=1.5, buy_mag_box=1.5, buy_mag_in=10.6, buy_mag_out=10.6, buy_mag_side=1.5)
+G_HAND = dict(buy_servo_a=13.5, buy_servo_b=13.5, buy_servo_c=13.5, buy_horn_a=0.6, buy_horn_b=0.6, buy_horn_c=0.6, buy_sensor=0.6, buy_board=10.0, buy_button=2.0, buy_mag_dock=1.5)
+def bodies(path, grams, fill):
+    """[(grams, centre)] of everything in a page's print.json; fill(name) = share of a printed part that is plastic (PETG 1.27 g/cm3)"""
+    import numpy as np
+    D = json.load(open(path)); out = []
+    for p in D["meta"]["parts"]:
+        v, c = centroid(D["groups"][p["name"]]); out.append((v / 1000 * 1.27 * fill(p["name"]), c))
+    for k, g in grams.items(): out.append((g, centroid(D["groups"][k])[1]))
+    return out
+def com(B):
+    import numpy as np
+    m = sum(g for g, _ in B); return m, sum(g * c for g, c in B) / m
+def tip(m, c, hull, ztable, ztop):
+    """weakest edge of the standing area: (how far the centre of mass is inside it, tilt at which the thing falls, sideways push at the top that starts it, grams-force)"""
+    import numpy as np
+    best = None
+    for i in range(len(hull)):
+        a = np.array(hull[i]); b = np.array(hull[(i + 1) % len(hull)]); e = (b - a) / np.linalg.norm(b - a)
+        d = e[0] * (c[1] - a[1]) - e[1] * (c[0] - a[0])                                                    # counter-clockwise hull: positive = inside
+        if best is None or d < best[0]: best = (d, math.degrees(math.atan2(d, c[2] - ztable)), m * d / (ztop - ztable), (a.tolist(), b.tolist()))
+    return best
+def check_stow():
+    """1. the machine standing against the dark box's side against every part of the dark box (collision / clearance);
+       2. how easily the dark box alone, this machine alone on its front end, and the two together fall over"""
+    import numpy as np, c_print as CP
+    Dk = {k: v for k, v in CP.solids().items() if k != "cassette"}                                         # put away: no cassette in either machine
+    R = {n: e for n, _, e, *_ in PARTS}; R.update({n: e for n, e, _ in BOUGHT}); R.pop("cassette")
+    rest = U(*[e for n, e in R.items() if n not in ("01_tray", "03_lid", "mag_dock")]); mvx = dock_move()
+    A = {"h_tray": R["01_tray"] + mvx, "h_lid": R["03_lid"] + mvx, "h_mag": R["mag_dock"] + mvx, "h_rest": rest + mvx}; hk = list(A); A.update(Dk)
+    N = {k: "s%02d" % i for i, k in enumerate(A)}; Rv = {v: k for k, v in N.items()}
+    rows = K.clearances([f"{N[k]} = {e}" for k, e in A.items()], "h_stow", [(N[a], N[b]) for a in hk for b in Dk]); near = []; new = 0
+    for a, b, st, md in rows:
+        a, b = Rv[a], Rv[b]
+        if st == "INTERSECTING":
+            v = overlap(A[a], A[b]); st, md = ("CONTACT", 0.0) if v < 0.05 else (st, f"{v:.2f} mm3 shared")
+        ok = (a, b) == ("h_lid", "01_tub") and st == "CONTACT" or (a, b) == ("h_lid", "mag_side") and st == "CLEAR" or st == "CLEAR" and md is not None and md >= 0.15
+        new += not ok; near.append((md if isinstance(md, float) else -1.0, a, b, st, md, ok))
+    near.sort(key=lambda r: r[0])
+    print(f"{len(rows)} pairs; nearest:")
+    for _, a, b, st, md, ok in near[:8]: print(f"   {'' if ok else 'NEW '}{a:8s} {b:18s} {st:13s} {md if isinstance(md, str) else round(md, 2)}")
+    print("not as expected:", new)
+    # ---- weights
+    bo = CP.BOX_OUT                                                                                         # the drive box is a slab over the whole +x side now: it hangs 0.3 off the table and carries as soon as the tank leans
+    tank = [(bo, -130.0), (bo, -11.0), (-33.0, -11.0), (-33.0, -130.0)]    # what stands on the table: tank bottom + drive box + the little foot under the hose nipple
+    xo, xi = Z0 + DOCK[0], ZT + DOCK[0]                                                                     # the retriever stands on its back end: tray and lid, the full thickness
+    both = [(bo, -130.0), (bo, -11.0), (xo, -11.0), (xo, -130.0)]
+    cdark = "D:/RollDock_V3/variants/C_darkbox/web/c/print.json"; chand = os.path.join(WEB, "print.json")
+    for label, fd, fh in (("all printed parts solid", lambda n: 1.0, lambda n: 1.0), ("tank solid, the other printed parts 55 % plastic", lambda n: 1.0 if n == "01_tub" else 0.55, lambda n: 0.55)):
+        Bd = bodies(cdark, G_DARK, fd); Bh = bodies(chand, G_HAND, fh); md_, cd = com(Bd); mh, ch = com(Bh)
+        chd = np.array([ch[2] + DOCK[0], ch[0] + DOCK[1], ch[1] + DOCK[2]])
+        print(f"\n{label}: dark box {md_:.0f} g, centre {np.round(cd, 1)};  retriever {mh:.0f} g, centre (own frame) {np.round(ch, 1)}, standing at the side {np.round(chd, 1)}")
+        d, ang, push, edge = tip(md_, cd, tank, -104.0, HOOD_TOP)
+        print(f"  dark box alone (empty): centre {d:.1f} mm inside the weakest edge {edge}; falls at {ang:.1f} deg; push at the top {push:.0f} gf")
+        d, ang, push, edge = tip(mh, chd, [(xi, -130.0), (xi, -11.0), (xo, -11.0), (xo, -130.0)], -104.0, HOOD_TOP)
+        print(f"  retriever alone on its back end: {d:.1f} mm inside {edge}; falls at {ang:.1f} deg; push at the top {push:.0f} gf")
+        m, c = com([(md_, cd), (mh, chd)]); d, ang, push, edge = tip(m, c, both, -104.0, HOOD_TOP)
+        print(f"  the two held together by the magnets: {m:.0f} g, centre {np.round(c, 1)}; {d:.1f} mm inside {edge}; falls at {ang:.1f} deg; push at the top {push:.0f} gf")
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    check(len(a) > 1) if a and a[0] == "check" else export()
+    check_stow() if a and a[0] == "stow" else check(len(a) > 1) if a and a[0] == "check" else export()

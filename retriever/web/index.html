@@ -42,7 +42,7 @@ ol,ul{margin:6px 0 0;padding-left:22px;max-width:820px;font-size:15px}
 <body>
 <main>
 <h1>手持取片头器（放进片盒，按一下）</h1>
-<p class="sub">照冲印店那台取片头机的做法做的小号。两片薄舌头伸进片盒嘴，片轴先往里卷、再往外送，片头自己从两片舌头中间出来。三只小舵机，机身约 11 × 17 × 4.5 厘米。按“播放”从头看一遍，或者自己拖红条看每一步；片盒画成半透明，能看到里面。</p>
+<p class="sub">照冲印店那台取片头机的做法做的小号。两片薄舌头伸进片盒嘴，片轴先往里卷、再往外送，片头自己从两片舌头中间出来。三只小舵机，机身约 12 × 17 × 4.5 厘米。按“播放”从头看一遍，或者自己拖红条看每一步；片盒画成半透明，能看到里面。</p>
 <div id="view"><div id="load">正在载入模型…</div><div id="tip"></div></div>
 <div class="play"><button id="playBtn" type="button"><svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true"><path id="playIco" d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span id="playTxt">播放</span></button><div id="bar"><i></i></div></div>
 <div class="step"><div id="num">1</div><div><div id="ttl"></div><p id="txt"></p></div></div>
@@ -54,7 +54,8 @@ ol,ul{margin:6px 0 0;padding-left:22px;max-width:820px;font-size:15px}
 <li>两片舌头改成打印的薄片（0.24 毫米厚），不再用塞尺片：需要的宽度和长度买不到现成的。</li>
 <li>加了一个红外小开关，机器自己知道片头出来没有；没出来会自己重试。</li>
 <li>片盒座按胶卷片盒的国际标准（ISO 1007）重画，片盒放进去不会跟着转。</li>
-<li>舵机的安装孔距、自带舵盘的大小，按厂家规格书改过。机身比上一版宽了约 1 厘米。</li>
+<li>舵机的安装孔距、自带舵盘的大小，按厂家规格书改过。</li>
+<li>外壳宽 11.9 厘米、长 17.25 厘米：宽度等于小暗盒罐子的长度，长度等于小暗盒的高度。不用的时候，把它后端朝下立起来（放片盒的开口朝上）靠在小暗盒侧面，两台合成一个方块；上盖里粘了两颗小磁铁，一靠就吸住。只是摆在一起，用的时候拿下来各用各的。</li>
 </ul>
 
 <h2 id="parts">打印件（<span id="cnt"></span> 个）</h2>
@@ -67,10 +68,12 @@ ol,ul{margin:6px 0 0;padding-left:22px;max-width:820px;font-size:15px}
 <li>ESP32-C3 SuperMini 小开发板 1 块。它自己的 USB-C 口从后盖的方孔露出来，供电和写程序都走这里。</li>
 <li>4 × 6 厘米洞洞板 1 块（开发板、电容、插座焊在上面）</li>
 <li>槽型红外开关 ITR9606 1 个（看片头出来没有）</li>
-<li>12 毫米自复位按钮 1 个，3 毫米 LED 1 个</li>
+<li>12 毫米金属平头自复位按钮 1 个（头部只高出面板约 2 毫米的那种，不要高头的），3 毫米 LED 1 个</li>
 <li>电容 470 到 1000 微法 1 个；电阻 100 欧、330 欧、1 千欧、10 千欧各 1 个</li>
 <li>2 毫米自攻螺丝：10 毫米长 8 颗，6 毫米长 2 颗；M2 × 6 机牙螺丝 3 颗（把齿轮、拨叉连同舵盘拧到舵机轴上）</li>
+<li>圆磁铁 直径 8 × 厚 2 毫米，2 颗（从里面粘在上盖顶的两个圆坑里；先和小暗盒罐壁上的那两颗试好吸的方向）</li>
 <li>USB 供电：充电宝或手机充电器，一根 USB-C 线</li>
+<li>（打算）马田 Matin M-6282 引片器 1 个：拆下里面的薄片当舌头用，代替打印的薄片。等拿到实物、量了薄片的尺寸，再改夹薄片的零件；在那之前，图上画的还是打印的薄片。</li>
 </ul>
 
 <h2>这一版没验证的地方</h2>
@@ -82,6 +85,7 @@ ol,ul{margin:6px 0 0;padding-left:22px;max-width:820px;font-size:15px}
 <li>舵机自带十字舵盘的确切尺寸：按厂家照片估的（约 21 毫米宽），槽留了余量，到货先套一下。</li>
 <li>开发板 USB 口的位置、洞洞板安装孔的间距：各家差一点，后盖方孔留大了，一颗螺丝孔做成长孔。</li>
 <li>片盒尺寸取自标准，没有量过实物。</li>
+<li>靠在小暗盒侧面：磁铁吸得牢不牢、对得齐不齐，没有拿实物试过。</li>
 <li>电路没搭过，控制程序还没写。</li>
 </ul>
 </main>
@@ -97,7 +101,7 @@ const camera = new THREE.PerspectiveCamera(36, 1, 5, 6000);
 const controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x555a60, .85));
 const sun = new THREE.DirectionalLight(0xffffff, .85); sun.position.set(-300, 600, -400); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -400, right: 400, top: 400, bottom: -400, near: 10, far: 2000}); scene.add(sun);
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;      /* the two offsets keep big flat faces free of shadow stripes */ Object.assign(sun.shadow.camera, {left: -400, right: 400, top: 400, bottom: -400, near: 10, far: 2000}); scene.add(sun);
 const lin = h => new THREE.Color(h).convertSRGBToLinear();          // colours are written as seen on screen; the renderer works with linear ones
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({color: lin(0x474c54), roughness: .95}));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
@@ -109,7 +113,7 @@ const PAL = {'01_tray': 0x7c8794, '02_deck': 0x5aa469, '03_lid': 0x4a4f57, '04_t
   '08_fork': 0x2f9c95, '09_pad_spring': 0x3f7fbf};
 // where each part goes in the taken-apart view (model x, y, z)
 const OUTV = {'02_deck': [0, 0, 30], '03_lid': [0, 0, 78], '04_tongue_low': [0, 0, 9], '05_tongue_up': [0, 0, 17], '06_pinion_low': [0, 0, 40], '07_pinion_up': [0, 0, 40],
-  buy_horn_a: [0, 0, 47], buy_horn_b: [0, 0, 47], buy_servo_a: [0, 0, 56], buy_servo_b: [0, 0, 56], buy_board: [0, 0, 46], buy_button: [0, 0, 96],
+  buy_horn_a: [0, 0, 47], buy_horn_b: [0, 0, 47], buy_servo_a: [0, 0, 56], buy_servo_b: [0, 0, 56], buy_board: [0, 0, 46], buy_button: [0, 0, 96], buy_mag_dock: [0, 0, 70],
   '08_fork': [2, 0, 30], buy_horn_c: [10, 0, 30], buy_servo_c: [20, 0, 30], buy_cassette: [-8, 40, 30], '09_pad_spring': [-16, 0, 26], buy_sensor: [0, 0, 18]};
 const S = [
   {a: 0, n: '放片盒', h: '片盒放进前面的座里，按一下按钮', p: '片盒嘴朝机器。平的那一头先顶着左边的弹片，凸出来的那一头落下去，松手，弹片把它推到右边的拨叉上。之后不用管。'},
@@ -199,7 +203,7 @@ fetch('print.json').then(r => r.json()).then(D => {
   for (const p of order) { if (x + p.size[0] > W) { x = 0; y += rowH + 12; rowH = 0; } pos[p.name] = [x + p.size[0] / 2, y + p.size[1] / 2]; x += p.size[0] + 12; rowH = Math.max(rowH, p.size[1]); }
   const tot = y + rowH; for (const p of parts) bedObj[p.name].position.set(pos[p.name][0] - W / 2, -(pos[p.name][1] - tot / 2) - 110, .2);
   const sq = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(180, 180)), new THREE.LineBasicMaterial({color: 0xd92b2b})); sq.position.set(-W / 2 + 90, tot / 2 - 110 - 90, .4); bed.add(sq);
-  function setLid(on) { showLid = on; for (const k of ['03_lid', '02_deck', 'buy_servo_a', 'buy_servo_b', 'buy_board', 'buy_button']) obj[k].visible = on || E > 0; lidBtn.setAttribute('aria-pressed', on); lidBtn.textContent = '上半部分（上盖、中层板、两只舵机、电路板）：' + (on ? '显示' : '隐藏'); }
+  function setLid(on) { showLid = on; for (const k of ['03_lid', '02_deck', 'buy_servo_a', 'buy_servo_b', 'buy_board', 'buy_button', 'buy_mag_dock']) obj[k].visible = on || E > 0; lidBtn.setAttribute('aria-pressed', on); lidBtn.textContent = '上半部分（上盖、中层板、两只舵机、电路板）：' + (on ? '显示' : '隐藏'); }
   outBtn.addEventListener('click', () => { E = E ? 0 : 1; outBtn.setAttribute('aria-pressed', !!E); setLid(showLid); draw(); });
   lidBtn.addEventListener('click', () => setLid(!showLid));
   bedBtn.addEventListener('click', () => { bed.visible = !bed.visible; root.visible = !bed.visible; bedBtn.setAttribute('aria-pressed', bed.visible); draw(); });
